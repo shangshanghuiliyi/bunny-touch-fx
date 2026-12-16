@@ -1,0 +1,14 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+# 私钥签名证书仅保留在本机，绝不上传公开仓库，确保更新包签名唯一安全
+app/keystore/
+*.jks
+*.keystore
+dist/*.apk

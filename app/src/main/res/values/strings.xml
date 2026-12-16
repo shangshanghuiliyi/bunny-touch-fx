@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">兔兔点点特效</string>
+    <string name="tile_label">兔兔点击特效</string>
+    <string name="notif_channel_name">小兔子屏幕点击特效服务</string>
+    <string name="notif_channel_desc">保持底层无感触控监听与粉色小兔子悬浮特效在游戏及腾讯会议直播期间稳定运行</string>
+</resources>

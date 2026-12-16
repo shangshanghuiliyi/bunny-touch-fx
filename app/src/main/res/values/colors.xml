@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pink_bg_page">#FFF6F9</color>
+    <color name="pink_card_surface">#FFFFFF</color>
+    <color name="pink_card_stroke">#FFD9E5</color>
+    <color name="pink_primary">#FF7EA5</color>
+    <color name="pink_primary_dark">#E85C88</color>
+    <color name="pink_macaron">#FFB6C8</color>
+    <color name="pink_soft_fill">#FFEAF0</color>
+    <color name="pink_preview_bg">#FFF0F5</color>
+    <color name="pink_blush">#FF8FAB</color>
+    <color name="text_primary">#3D232A</color>
+    <color name="text_secondary">#7D5A65</color>
+    <color name="status_ok_bg">#E7F9EF</color>
+    <color name="status_ok_text">#1F8A54</color>
+    <color name="status_warn_bg">#FFF0E5</color>
+    <color name="status_warn_text">#C85A17</color>
+    <color name="pause_amber">#FFA94D</color>
+    <color name="white">#FFFFFF</color>
+</resources>
