@@ -42,6 +42,8 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     private lateinit var binding: ActivityMainBinding
     private var currentSettings: EffectSettings = EffectSettings()
     private var suppressUiEvents = false
+    private var shouldCheckUpdateOnOpen = true
+    private var jumpingToPermissionScreen = false
 
     private val shizukuPermissionListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -84,8 +86,24 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         requestNotificationPermissionIfNeeded()
 
         binding.tvHeaderSubtitle.text = "v${BuildConfig.VERSION_NAME} · 华为平板 HarmonyOS 4.x 专版"
-        // 启动时静默通过国内多路镜像检查远程更新推送
-        UpdateManager.checkForUpdateInActivity(this, manualTrigger = false)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // 每次用户打开应用（含从桌面/后台重新切回应用）时自动检查并弹出专属更新提示
+        if (shouldCheckUpdateOnOpen && UpdateManager.pendingInstallApkFile == null) {
+            shouldCheckUpdateOnOpen = false
+            UpdateManager.checkForUpdateInActivity(this, manualTrigger = false)
+        }
+        jumpingToPermissionScreen = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // 退到后台后重新置位，确保点“关闭”后下次再次打开应用依然会弹出提醒（点“关闭且不再提示”则由版本号过滤）
+        if (!jumpingToPermissionScreen && !isChangingConfigurations) {
+            shouldCheckUpdateOnOpen = true
+        }
     }
 
     override fun onResume() {
@@ -334,6 +352,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun openOverlayPermissionSettings() {
+        jumpingToPermissionScreen = true
         try {
             val intent = Intent(
                 Settings.ACTION_MANAGE_OVERLAY_PERMISSION,

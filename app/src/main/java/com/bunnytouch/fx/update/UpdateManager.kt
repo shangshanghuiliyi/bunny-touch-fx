@@ -1,6 +1,7 @@
 package com.bunnytouch.fx.update
 
 import android.app.Activity
+import android.app.Dialog
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -8,11 +9,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -22,6 +29,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import com.bunnytouch.fx.BuildConfig
 import com.bunnytouch.fx.R
+import com.bunnytouch.fx.config.BunnyPrefs
 import com.bunnytouch.fx.ui.MainActivity
 import org.json.JSONObject
 import java.io.File
@@ -46,14 +54,17 @@ data class RemoteUpdateInfo(
 )
 
 /**
- * 国内免梯子多线路自动容灾 OTA 更新推送管理器
+ * 冰南南南南专属版 · 国内多镜像远程更新推送管理器
  *
- * 架构特性：
- * 1. 【多镜像并发竞速检查】：同时向 gh-proxy、Fastly CDN、TestingCF CDN、GCore CDN 与 GitHub 源站请求 `version.json`，
- *    自动选取返回成功的最高 `versionCode` 版本，单条线路被墙或缓存未刷新也不影响秒收推送；
- * 2. 【多线路自动切换下载 + PK 文件头校验】：下载 `.apk` 时按线路自动重试，并严格校验 ZIP/APK 魔数 `PK\x03\x04`，
- *    绝不会把错误网页当作安装包，下载完毕通过 `FileProvider` 一键拉起系统覆盖安装；
- * 3. 【后台快捷磁贴静默提醒】：即使用户只从华为平板控制中心开关小兔子而不打开主界面，发现新版也会发送温柔的通知栏提醒。
+ * 交互逻辑：
+ * 1. 每次用户从桌面/后台打开应用时自动通过国内 4 大免梯子镜像并发检查更新；
+ * 2. 发现更高 `versionCode` 时弹出专属粉色卡片弹窗，文案固定为：
+ *    “亲爱的冰南南南南，您的专属点击特效软件收到了一条新更新，更新内容为：xxxxxx”
+ * 3. 提供三个选择：
+ *    - 【立即更新】：应用内进度条下载并自动拉起系统覆盖安装；
+ *    - 【关闭】：仅关闭本次弹窗，下次重新打开应用仍会温馨提醒；
+ *    - 【关闭且不再提示】：持久化记录当前 `versionCode`，当前版本不再自动弹窗，但当你发布下一个更高版本时会自动恢复弹窗；
+ *      （点击主界面右上角“检查更新”按钮则无论是否点过“不再提示”都会正常弹出）。
  */
 object UpdateManager {
 
@@ -64,7 +75,6 @@ object UpdateManager {
     private const val UPDATE_NOTIF_CHANNEL_ID = "bunny_ota_update_channel"
     private const val UPDATE_NOTIF_ID = 202688
 
-    // 5 条独立国内免梯子镜像 + 官方直连兜底
     private fun buildVersionJsonUrls(): List<String> {
         val ts = System.currentTimeMillis() / 15000L
         val rawUrl = "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/$BRANCH/version.json"
@@ -77,19 +87,33 @@ object UpdateManager {
         )
     }
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private val ioPool = Executors.newCachedThreadPool()
 
     @Volatile
-    private var ignoredVersionInSession: Int = -1
+    private var isDialogCurrentlyShowing: Boolean = false
 
     @Volatile
     var pendingInstallApkFile: File? = null
 
     /**
-     * 主界面检查更新（支持自动静默检查与手动点击“检查更新”按钮）
+     * 生成专属更新提示正文
+     */
+    fun buildPersonalizedMessage(changelog: String): String {
+        val cleanLog = changelog.trim().ifBlank { "优化了小兔子点击特效体验~" }
+        return if (cleanLog.contains('\n')) {
+            "亲爱的冰南南南南，您的专属点击特效软件收到了一条新更新，更新内容为：\n$cleanLog"
+        } else {
+            "亲爱的冰南南南南，您的专属点击特效软件收到了一条新更新，更新内容为：$cleanLog"
+        }
+    }
+
+    /**
+     * 主界面检查更新（每次用户打开应用时自动调用，也可点右上角按钮手动触发）
      */
     fun checkForUpdateInActivity(activity: Activity, manualTrigger: Boolean) {
+        if (isDialogCurrentlyShowing && !manualTrigger) return
+
         if (manualTrigger) {
             Toast.makeText(activity, "正在连接国内镜像检查新版本...", Toast.LENGTH_SHORT).show()
         }
@@ -105,10 +129,11 @@ object UpdateManager {
                 }
 
                 if (bestInfo.versionCode > BuildConfig.VERSION_CODE) {
-                    if (!manualTrigger && !bestInfo.forceUpdate && ignoredVersionInSession == bestInfo.versionCode) {
+                    val permanentlyIgnoredVersion = BunnyPrefs.getIgnoredUpdateVersion(activity)
+                    if (!manualTrigger && !bestInfo.forceUpdate && permanentlyIgnoredVersion >= bestInfo.versionCode) {
                         return@post
                     }
-                    showUpdateDialog(activity, bestInfo)
+                    showPersonalizedUpdateDialog(activity, bestInfo)
                 } else if (manualTrigger) {
                     Toast.makeText(
                         activity,
@@ -121,13 +146,15 @@ object UpdateManager {
     }
 
     /**
-     * 前台服务启动时后台静默检查：如果朋友只用平板控制中心磁贴开关特效，也能在通知栏收到你的更新推送！
+     * 前台服务启动时后台静默检查（未点过“不再提示”时发送通知栏温馨提醒）
      */
     fun checkSilentlyFromService(context: Context) {
         val appCtx = context.applicationContext
         ioPool.execute {
             val info = fetchLatestVersionAcrossMirrors() ?: return@execute
             if (info.versionCode > BuildConfig.VERSION_CODE) {
+                val ignoredVersion = BunnyPrefs.getIgnoredUpdateVersion(appCtx)
+                if (!info.forceUpdate && ignoredVersion >= info.versionCode) return@execute
                 mainHandler.post {
                     postUpdateAvailableNotification(appCtx, info)
                 }
@@ -135,9 +162,6 @@ object UpdateManager {
         }
     }
 
-    /**
-     * 并发查询前 4 条高速镜像（若全失败再查兜底源），取合法 JSON 中 versionCode 最高的结果
-     */
     private fun fetchLatestVersionAcrossMirrors(): RemoteUpdateInfo? {
         val urls = buildVersionJsonUrls()
         val futures = urls.map { url ->
@@ -189,8 +213,8 @@ object UpdateManager {
             val versionCode = obj.optInt("versionCode", -1)
             if (versionCode <= 0) return null
             val versionName = obj.optString("versionName", "1.0.0")
-            val title = obj.optString("title", "🐰 发现兔兔点点新版本 v$versionName")
-            val changelog = obj.optString("changelog", "优化了小兔子点击特效体验，快来一键升级吧~")
+            val title = obj.optString("title", "💌 专属新版本更新提醒")
+            val changelog = obj.optString("changelog", "优化了小兔子点击特效体验~")
             val forceUpdate = obj.optBoolean("forceUpdate", false)
 
             val urls = mutableListOf<String>()
@@ -221,34 +245,84 @@ object UpdateManager {
         }
     }
 
-    private fun showUpdateDialog(activity: Activity, info: RemoteUpdateInfo) {
-        val builder = AlertDialog.Builder(activity)
-            .setTitle(info.title)
-            .setMessage("最新版本：v${info.versionName}\n\n${info.changelog}")
-            .setCancelable(!info.forceUpdate)
+    /**
+     * 展示粉色圆角专属更新卡片弹窗（立即更新 / 关闭 / 关闭且不再提示）
+     */
+    private fun showPersonalizedUpdateDialog(activity: Activity, info: RemoteUpdateInfo) {
+        if (isDialogCurrentlyShowing) return
+        isDialogCurrentlyShowing = true
 
-        if (info.apkUrls.isNotEmpty()) {
-            builder.setPositiveButton("立即一键更新") { _, _ ->
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val rootView = LayoutInflater.from(activity).inflate(R.layout.dialog_update_push, null)
+        dialog.setContentView(rootView)
+        dialog.setCancelable(!info.forceUpdate)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener {
+            isDialogCurrentlyShowing = false
+        }
+
+        val screenW = activity.resources.displayMetrics.widthPixels
+        val maxDialogW = (460 * activity.resources.displayMetrics.density).toInt()
+        val targetW = (screenW * 0.88f).toInt().coerceAtMost(maxDialogW)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(targetW, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        val tvTitle = rootView.findViewById<TextView>(R.id.tvUpdateTitle)
+        val tvBadge = rootView.findViewById<TextView>(R.id.tvUpdateVersionBadge)
+        val tvMessage = rootView.findViewById<TextView>(R.id.tvUpdateMessage)
+        val btnUpdateNow = rootView.findViewById<View>(R.id.btnUpdateNow)
+        val btnWebFallback = rootView.findViewById<View>(R.id.btnUpdateWebFallback)
+        val layoutDismiss = rootView.findViewById<View>(R.id.layoutDismissButtons)
+        val btnClose = rootView.findViewById<View>(R.id.btnUpdateClose)
+        val btnDontRemind = rootView.findViewById<View>(R.id.btnUpdateDontRemind)
+
+        tvTitle.text = info.title.ifBlank { "💌 专属新版本更新提醒" }
+        tvBadge.text = "新版本 v${info.versionName}"
+        tvMessage.text = buildPersonalizedMessage(info.changelog)
+
+        // 1. 立即更新
+        btnUpdateNow.setOnClickListener {
+            dialog.dismiss()
+            if (info.apkUrls.isNotEmpty()) {
                 startMultiMirrorDownload(activity, info)
+            } else if (info.webFallbackUrl.startsWith("http")) {
+                openWebFallback(activity, info)
+            } else {
+                Toast.makeText(activity, "暂未配置更新包下载链接", Toast.LENGTH_SHORT).show()
             }
-            if (info.webFallbackUrl.startsWith("http")) {
-                builder.setNeutralButton("备用网页下载") { _, _ ->
-                    openWebFallback(activity, info)
-                }
-            }
-        } else if (info.webFallbackUrl.startsWith("http")) {
-            builder.setPositiveButton("前往下载新版") { _, _ ->
+        }
+
+        // 备用网页下载链接（可选）
+        if (info.apkUrls.isNotEmpty() && info.webFallbackUrl.startsWith("http")) {
+            btnWebFallback.visibility = View.VISIBLE
+            btnWebFallback.setOnClickListener {
+                dialog.dismiss()
                 openWebFallback(activity, info)
             }
+        } else {
+            btnWebFallback.visibility = View.GONE
         }
 
-        if (!info.forceUpdate) {
-            builder.setNegativeButton("稍后再说") { _, _ ->
-                ignoredVersionInSession = info.versionCode
+        if (info.forceUpdate) {
+            layoutDismiss.visibility = View.GONE
+        } else {
+            layoutDismiss.visibility = View.VISIBLE
+            // 2. 关闭（仅关闭本次，下次重新打开 App 还会弹出提醒）
+            btnClose.setOnClickListener {
+                dialog.dismiss()
+            }
+            // 3. 关闭且不再提示（当前版本不再自动弹窗，直到发布下一个新版本）
+            btnDontRemind.setOnClickListener {
+                BunnyPrefs.setIgnoredUpdateVersion(activity, info.versionCode)
+                dialog.dismiss()
+                Toast.makeText(activity, "已忽略当前版本提醒，下次有新版本时再通知你~", Toast.LENGTH_SHORT).show()
             }
         }
 
-        builder.show()
+        dialog.show()
     }
 
     private fun startMultiMirrorDownload(activity: Activity, info: RemoteUpdateInfo) {
@@ -271,6 +345,7 @@ object UpdateManager {
         container.addView(progressBar)
 
         var cancelled = false
+        isDialogCurrentlyShowing = true
         val progressDialog = AlertDialog.Builder(activity)
             .setTitle("正在下载 v${info.versionName} 更新包")
             .setView(container)
@@ -280,6 +355,9 @@ object UpdateManager {
                 dlg.dismiss()
             }
             .create()
+        progressDialog.setOnDismissListener {
+            isDialogCurrentlyShowing = false
+        }
         progressDialog.show()
 
         ioPool.execute {
@@ -328,9 +406,6 @@ object UpdateManager {
         }
     }
 
-    /**
-     * 下载单个 URL 并严格校验 APK (ZIP) 文件魔数 `PK\x03\x04`，防止被网关错误 HTML 页面冒充
-     */
     private fun downloadAndVerifyApk(
         urlStr: String,
         destFile: File,
@@ -373,7 +448,6 @@ object UpdateManager {
                 }
             }
 
-            // 校验文件大小（至少 200KB）及 ZIP/APK 文件头 0x50 0x4B 0x03 0x04 ("PK\003\004")
             if (tempFile.length() < 200 * 1024) return false
             val header = ByteArray(4)
             val readHeader = tempFile.inputStream().use { it.read(header) }
@@ -394,9 +468,6 @@ object UpdateManager {
         }
     }
 
-    /**
-     * 拉起 Android / HarmonyOS 系统安装器直接覆盖安装（同签名覆盖保留全部悬浮窗与 Shizuku 权限）
-     */
     fun installApk(activity: Activity, apkFile: File) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             if (!activity.packageManager.canRequestPackageInstalls()) {
@@ -448,7 +519,7 @@ object UpdateManager {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(
                 UPDATE_NOTIF_CHANNEL_ID,
-                "兔兔点点版本更新提醒",
+                "兔兔点点专属更新提醒",
                 NotificationManager.IMPORTANCE_DEFAULT
             )
             nm.createNotificationChannel(ch)
@@ -463,10 +534,12 @@ object UpdateManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val fullMsg = buildPersonalizedMessage(info.changelog)
         val notif = NotificationCompat.Builder(context, UPDATE_NOTIF_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_bunny)
-            .setContentTitle(info.title)
-            .setContentText(info.changelog.lineSequence().firstOrNull() ?: "点击打开兔兔点点一键升级")
+            .setContentTitle("💌 冰南南南南的专属更新 (v${info.versionName})")
+            .setContentText(fullMsg)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(fullMsg))
             .setContentIntent(openIntent)
             .setAutoCancel(true)
             .setColor(0xFFFF7EA5.toInt())

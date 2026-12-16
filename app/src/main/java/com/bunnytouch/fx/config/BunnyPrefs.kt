@@ -42,6 +42,7 @@ object BunnyPrefs {
     private const val KEY_SWAP_XY = "swap_xy"
     private const val KEY_INVERT_X = "invert_x"
     private const val KEY_INVERT_Y = "invert_y"
+    private const val KEY_IGNORED_UPDATE_VERSION = "ignored_update_version_code"
 
     interface StateObserver {
         fun onServiceStateChanged(running: Boolean, paused: Boolean, deviceInfo: String) {}
@@ -116,6 +117,16 @@ object BunnyPrefs {
         for (obs in observers) {
             obs.onSettingsChanged(settings)
         }
+    }
+
+    /**
+     * 获取用户点击了“关闭且不再提示”的版本号（仅跳过该特定版本，下次发布更高版本依然会自动弹窗）
+     */
+    fun getIgnoredUpdateVersion(context: Context): Int =
+        prefs(context).getInt(KEY_IGNORED_UPDATE_VERSION, -1)
+
+    fun setIgnoredUpdateVersion(context: Context, versionCode: Int) {
+        prefs(context).edit().putInt(KEY_IGNORED_UPDATE_VERSION, versionCode).apply()
     }
 
     private fun prefs(context: Context): SharedPreferences =

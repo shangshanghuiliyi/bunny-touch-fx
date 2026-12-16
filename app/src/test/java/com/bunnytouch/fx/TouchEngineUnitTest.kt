@@ -7,6 +7,7 @@ import com.bunnytouch.fx.touch.DeviceTouchStreamTracker
 import com.bunnytouch.fx.touch.GetEventParser
 import com.bunnytouch.fx.touch.InputDeviceSpec
 import com.bunnytouch.fx.touch.ParsedTouchEvent
+import com.bunnytouch.fx.update.UpdateManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -221,5 +222,14 @@ class TouchEngineUnitTest {
         )
 
         assertEquals(actualWeirdHardware, solved)
+    }
+
+    @Test
+    fun testPersonalizedUpdateMessageCopywriting() {
+        val msg = UpdateManager.buildPersonalizedMessage("新增了超可爱的蝴蝶结与樱花拖尾~")
+        assertEquals(
+            "亲爱的冰南南南南，您的专属点击特效软件收到了一条新更新，更新内容为：新增了超可爱的蝴蝶结与樱花拖尾~",
+            msg
+        )
     }
 }

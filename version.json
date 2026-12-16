@@ -1,8 +1,8 @@
 {
     "versionCode":  1,
     "versionName":  "1.0.0",
-    "title":  "🐰 兔兔点点特效 v1.0.0 首发版",
-    "changelog":  "1. 粉色小兔子 + 星星爱心全屏穿透点击特效\n2. 支持华为平板横竖屏自动映射与 2 步傻瓜校准\n3. 内置国内多线路自动更新接收功能",
+    "title":  "💌 专属新版本更新提醒",
+    "changelog":  "首发版：粉色小兔子 + 星星爱心全屏穿透点击特效，祝玩得开心~",
     "forceUpdate":  false,
     "apkUrls":  [
                     "https://gh-proxy.com/https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v1.0.0/bunny-touch-fx-v1.0.0.apk",
