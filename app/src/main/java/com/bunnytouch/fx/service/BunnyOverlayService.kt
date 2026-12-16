@@ -523,10 +523,12 @@ class BunnyOverlayService : Service(), BunnyPrefs.StateObserver {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val isPurple = BunnyPrefs.isPurpleTheme(currentSettings.themeStyle)
+        val fxLabel = if (isPurple) "紫韵Q版露思特效" else "粉色小兔子特效"
         val title = if (paused) {
-            "小兔子特效已暂停（打字防窥中）"
+            "冰南&RosyClick 已暂停（打字防窥中）"
         } else {
-            "粉色小兔子点击特效运行中"
+            "$fxLabel 运行中"
         }
         val subtitle = if (paused) {
             "直播打字/输密码防窥保护中，点击下方“恢复显示”继续"
@@ -544,7 +546,7 @@ class BunnyOverlayService : Service(), BunnyPrefs.StateObserver {
             .setContentIntent(openMainIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setColor(0xFFFF7EA5.toInt())
+            .setColor(if (isPurple) 0xFF9333EA.toInt() else 0xFFFF7EA5.toInt())
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .addAction(0, pauseActionLabel, togglePauseIntent)
             .addAction(0, "停止特效", stopIntent)

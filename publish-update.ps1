@@ -50,14 +50,10 @@ $distDir = Join-Path $projectRoot "dist"
 $otaDir = Join-Path $projectRoot "ota"
 New-Item -ItemType Directory -Force -Path $distDir, $otaDir | Out-Null
 
-$friendlyApk = Join-Path $distDir "兔兔点点特效-v$VersionName-华为平板版.apk"
-$latestFriendlyApk = Join-Path $distDir "兔兔点点特效-v1.0.0-华为平板版.apk"
+$friendlyApk = Join-Path $distDir "冰南&RosyClick-v$VersionName.apk"
 $otaApk = Join-Path $otaDir "bunny-touch-fx.apk"
 
 Copy-Item -Path $builtApk -Destination $friendlyApk -Force
-if ($VersionName -eq "1.0.0") {
-    Copy-Item -Path $builtApk -Destination $latestFriendlyApk -Force
-}
 Copy-Item -Path $builtApk -Destination $otaApk -Force
 
 Write-Host "=== [3/6] 生成多路国内免梯子镜像 version.json ===" -ForegroundColor Cyan
@@ -127,8 +123,10 @@ if ($status) {
     git commit -m "Release $tag (versionCode $VersionCode)"
 }
 git tag -f $tag
-git push -u origin main --force
-git push origin $tag --force
+git -c http.version=HTTP/1.1 push -u origin main --force
+if ($LASTEXITCODE -ne 0) { throw "git push main 失败，请检查网络连接后重试！" }
+git -c http.version=HTTP/1.1 push origin $tag --force
+if ($LASTEXITCODE -ne 0) { throw "git push tag $tag 失败！" }
 
 Write-Host "=== [6/6] 发布 GitHub Release 附件并刷新国内 jsDelivr CDN 缓存 ===" -ForegroundColor Cyan
 $releaseInfo = $null

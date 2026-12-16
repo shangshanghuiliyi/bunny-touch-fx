@@ -2,6 +2,8 @@ package com.bunnytouch.fx.overlay
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -12,6 +14,8 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import android.view.animation.OvershootInterpolator
+import com.bunnytouch.fx.R
+import com.bunnytouch.fx.config.BunnyPrefs
 import com.bunnytouch.fx.config.EffectSettings
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -19,15 +23,12 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * 纯 Canvas 矢量绘制的高帧率（60fps/120fps 自适应）粉色小兔子 + 星星爱心粒子特效视图。
+ * 高帧率（60fps/120fps 自适应）点击特效渲染引擎：
+ * - 💜 紫韵 Q 版露思系列（软萌蜡笔手账贴纸风：香芋紫蝴蝶结双丸子 Wink 款 / 香芋紫 ♡ROSY 兔耳帽款，支持盲盒交替或单选）
+ *   搭配同画风手账粒子：🍒 迷你可露丽小蛋糕、⭐ 软萌胖紫五角星、🐰 丁香紫小兔头贴纸、💜 香芋紫小爱心
+ * - 🩷 经典马卡龙粉小兔子 + 粉心金星粒子
  *
- * 既可作为全屏 `TYPE_APPLICATION_OVERLAY` 穿透悬浮窗使用，
- * 也可直接嵌入主界面的“点这里测试特效”预览框（开启 `interactivePreview = true`）免权限实时体验。
- *
- * 性能优化：
- * - 对象池复用（BunnyNode 池 + ParticleNode 池），连续音游多指连点零 GC 内存抖动；
- * - 所有矢量 `Path` 与 `Paint` 均在初始化阶段预构建，`onDraw` 内零对象分配；
- * - 无活跃动画时自动休眠停止帧刷新，空闲状态 0% CPU 占用。
+ * 性能优化：贴纸 Bitmap 与所有粒子矢量 Path 均在初始化阶段预加载，对象池全程复用，onDraw 内零分配，空闲 0% CPU。
  */
 class BunnyEffectView @JvmOverloads constructor(
     context: Context,
@@ -35,71 +36,96 @@ class BunnyEffectView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     companion object {
-        private const val MAX_BUNNIES = 64
+        private const val MAX_AVATARS = 64
         private const val MAX_PARTICLES = 320
+
+        // 角色贴纸类型
+        private const val AVATAR_PINK_BUNNY = 0
+        private const val AVATAR_LUSI_WINK = 1
+        private const val AVATAR_LUSI_HOOD = 2
 
         // 粒子形状枚举
         private const val SHAPE_HEART = 0
         private const val SHAPE_STAR_4 = 1
-        private const val SHAPE_STAR_5 = 2
+        private const val SHAPE_CHUBBY_STAR = 2
+        private const val SHAPE_CANELE = 3
+        private const val SHAPE_MINI_BUNNY = 4
 
-        // 视觉配色规范
-        private const val COLOR_BUNNY_FILL = 0xFFFFB6C8.toInt()     // 马卡龙粉主色
-        private const val COLOR_BUNNY_STROKE = 0xFFFF7EA5.toInt()   // 莓果粉描边
-        private const val COLOR_INNER_EAR = 0xFFFFD9E3.toInt()      // 内耳淡粉
-        private const val COLOR_BLUSH = 0xFFFF8FAB.toInt()          // 腮红粉
-        private const val COLOR_NOSE = 0xFFFF6B98.toInt()           // 小鼻头粉
-        private const val COLOR_EYE_MOUTH = 0xFF3D232A.toInt()      // 深可可棕圆豆豆眼与 ω 小嘴
+        // 粉色小兔子配色
+        private const val COLOR_BUNNY_FILL = 0xFFFFB6C8.toInt()
+        private const val COLOR_BUNNY_STROKE = 0xFFFF7EA5.toInt()
+        private const val COLOR_INNER_EAR = 0xFFFFD9E3.toInt()
+        private const val COLOR_BLUSH = 0xFFFF8FAB.toInt()
+        private const val COLOR_NOSE = 0xFFFF6B98.toInt()
+        private const val COLOR_EYE_MOUTH = 0xFF3D232A.toInt()
 
-        private val PARTICLE_COLORS = intArrayOf(
-            0xFFFF7EA5.toInt(), // 甜心粉
-            0xFFFF9EBB.toInt(), // 樱花粉
-            0xFFFFD43B.toInt(), // 暖金星光黄
-            0xFFFFE373.toInt(), // 奶油淡黄
-            0xFFFFB6C8.toInt(), // 马卡龙粉
-            0xFFFFC2D4.toInt()  // 蜜桃粉
+        private val PINK_PARTICLE_COLORS = intArrayOf(
+            0xFFFF7EA5.toInt(),
+            0xFFFF9EBB.toInt(),
+            0xFFFFD43B.toInt(),
+            0xFFFFE373.toInt(),
+            0xFFFFB6C8.toInt()
+        )
+
+        private val PURPLE_PARTICLE_COLORS = intArrayOf(
+            0xFFD8B4FE.toInt(), // 香芋粉紫
+            0xFFE9D5FF.toInt(), // 丁香淡紫
+            0xFFC084FC.toInt(), // 星河亮紫
+            0xFFF3E8FF.toInt(), // 奶油淡紫
+            0xFFDDD6FE.toInt()  // 水晶紫
         )
     }
 
-    private class BunnyNode {
+    private class AvatarNode {
         var active = false
+        var avatarKind = AVATAR_LUSI_WINK
         var startX = 0f
         var startY = 0f
         var startTimeMs = 0L
-        var durationMs = 720
-        var baseRadiusPx = 42f
-        var maxAlpha = 0.94f
+        var durationMs = 760
+        var baseRadiusPx = 52f
+        var maxAlpha = 0.96f
         var tiltDeg = 0f
         var floatDistancePx = 36f
     }
 
     private class ParticleNode {
         var active = false
-        var shape = SHAPE_HEART
-        var color = COLOR_BUNNY_STROKE
+        var shape = SHAPE_CANELE
+        var color = 0xFFD8B4FE.toInt()
         var startX = 0f
         var startY = 0f
         var targetDx = 0f
         var targetDy = 0f
         var startTimeMs = 0L
-        var durationMs = 680
+        var durationMs = 700
         var baseSizePx = 14f
         var startAngleDeg = 0f
-        var spinDeg = 90f
-        var maxAlpha = 0.94f
+        var spinDeg = 70f
+        var maxAlpha = 0.95f
     }
 
     private val density = resources.displayMetrics.density
-    private val overshoot = OvershootInterpolator(2.55f)
+    private val overshoot = OvershootInterpolator(2.45f)
     private val windowLocation = IntArray(2)
+    private val dstStickerRect = RectF()
 
-    private val bunnyPool = Array(MAX_BUNNIES) { BunnyNode() }
-    private var bunnyCursor = 0
+    private val stickerWinkBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_wink)
+    }.getOrNull()
+
+    private val stickerHoodBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_hood)
+    }.getOrNull()
+
+    private var blindBoxToggle = 0
+
+    private val avatarPool = Array(MAX_AVATARS) { AvatarNode() }
+    private var avatarCursor = 0
 
     private val particlePool = Array(MAX_PARTICLES) { ParticleNode() }
     private var particleCursor = 0
 
-    // 记录每个触控槽位上次生成滑动拖尾的位置与时间
     private val lastTrailX = FloatArray(128) { Float.NaN }
     private val lastTrailY = FloatArray(128) { Float.NaN }
     private val lastTrailTimeMs = LongArray(128)
@@ -107,31 +133,26 @@ class BunnyEffectView @JvmOverloads constructor(
     @Volatile
     var effectSettings: EffectSettings = EffectSettings()
 
-    /**
-     * 是否作为主界面“点这里测试特效”交互预览区直接响应触摸
-     */
     var interactivePreview: Boolean = false
-
-    /**
-     * 预览区点击回调（可选，方便 UI 提示用户已触发多指预览）
-     */
     var onPreviewTapListener: (() -> Unit)? = null
 
-    // ==================== 预构建矢量路径（基于单位半径 R = 100 的局部坐标系） ====================
+    // 预构建矢量路径
     private val leftEarOuterPath = Path()
     private val rightEarOuterPath = Path()
     private val leftEarInnerPath = Path()
     private val rightEarInnerPath = Path()
-    private val headRect = RectF(-76f, -46f, 76f, 74f)
-    private val mouthPath = Path()
+    private val bunnyHeadRect = RectF(-76f, -46f, 76f, 74f)
+    private val bunnyMouthPath = Path()
+
     private val heartUnitPath = Path()
     private val star4UnitPath = Path()
-    private val star5UnitPath = Path()
+    private val chubbyStarUnitPath = Path()
+    private val caneleBodyUnitPath = Path()
+    private val miniBunnyUnitPath = Path()
 
-    // ==================== 预构建画笔（onDraw 零分配） ====================
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
+    // 预构建画笔（onDraw 零分配）
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
@@ -142,16 +163,13 @@ class BunnyEffectView @JvmOverloads constructor(
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-    }
+    private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     init {
         buildUnitVectorPaths()
     }
 
     private fun buildUnitVectorPaths() {
-        // 圆润 Q 萌左兔耳（微向外歪）
         leftEarOuterPath.apply {
             reset()
             moveTo(-46f, -34f)
@@ -166,8 +184,6 @@ class BunnyEffectView @JvmOverloads constructor(
             cubicTo(-23f, -110f, -21f, -79f, -25f, -46f)
             close()
         }
-
-        // 圆润 Q 萌右兔耳（微向外歪）
         rightEarOuterPath.apply {
             reset()
             moveTo(46f, -34f)
@@ -182,27 +198,23 @@ class BunnyEffectView @JvmOverloads constructor(
             cubicTo(23f, -110f, 21f, -79f, 25f, -46f)
             close()
         }
-
-        // 可爱的 “ω” 形小嘴巴
-        mouthPath.apply {
+        bunnyMouthPath.apply {
             reset()
             moveTo(-17f, 25f)
             quadTo(-9f, 38f, 0f, 26f)
             quadTo(9f, 38f, 17f, 25f)
         }
 
-        // 单位爱心路径（半径约 1.0）
         heartUnitPath.apply {
             reset()
-            moveTo(0f, 0.88f)
-            cubicTo(-1.12f, 0.18f, -1.05f, -0.78f, -0.48f, -0.82f)
-            cubicTo(-0.18f, -0.84f, 0f, -0.56f, 0f, -0.38f)
-            cubicTo(0f, -0.56f, 0.18f, -0.84f, 0.48f, -0.82f)
-            cubicTo(1.05f, -0.78f, 1.12f, 0.18f, 0f, 0.88f)
+            moveTo(0f, 0.84f)
+            cubicTo(-1.08f, 0.18f, -1.00f, -0.74f, -0.46f, -0.78f)
+            cubicTo(-0.16f, -0.80f, 0f, -0.52f, 0f, -0.35f)
+            cubicTo(0f, -0.52f, 0.16f, -0.80f, 0.46f, -0.78f)
+            cubicTo(1.00f, -0.74f, 1.08f, 0.18f, 0f, 0.84f)
             close()
         }
 
-        // 单位四角星光（Bling 闪星）路径
         star4UnitPath.apply {
             reset()
             moveTo(0f, -1.05f)
@@ -213,15 +225,13 @@ class BunnyEffectView @JvmOverloads constructor(
             close()
         }
 
-        // 单位圆润五角星路径
-        star5UnitPath.apply {
+        // 软萌胖乎乎五角星手账贴纸路径
+        chubbyStarUnitPath.apply {
             reset()
-            val outerR = 1.0f
-            val innerR = 0.46f
             var angle = -Math.PI / 2.0
             val step = Math.PI / 5.0
             for (i in 0 until 10) {
-                val r = if (i % 2 == 0) outerR else innerR
+                val r = if (i % 2 == 0) 0.96f else 0.55f
                 val px = (cos(angle) * r).toFloat()
                 val py = (sin(angle) * r).toFloat()
                 if (i == 0) moveTo(px, py) else lineTo(px, py)
@@ -229,12 +239,30 @@ class BunnyEffectView @JvmOverloads constructor(
             }
             close()
         }
+
+        // 🍒 可露丽小蛋糕主体路径（露思粉丝团可露丽彩蛋贴纸）
+        caneleBodyUnitPath.apply {
+            reset()
+            moveTo(-0.55f, -0.55f)
+            quadTo(0f, -0.72f, 0.55f, -0.55f)
+            lineTo(0.75f, 0.58f)
+            quadTo(0.40f, 0.78f, 0f, 0.72f)
+            quadTo(-0.40f, 0.78f, -0.75f, 0.58f)
+            close()
+        }
+
+        // 🐰 丁香紫迷你小兔头手账贴纸路径
+        miniBunnyUnitPath.apply {
+            reset()
+            moveTo(-0.42f, -0.15f)
+            cubicTo(-0.62f, -0.95f, -0.15f, -1.05f, -0.06f, -0.32f)
+            cubicTo(0.08f, -1.05f, 0.58f, -0.95f, 0.40f, -0.15f)
+            cubicTo(0.78f, 0.05f, 0.72f, 0.72f, 0f, 0.74f)
+            cubicTo(-0.72f, 0.72f, -0.78f, 0.05f, -0.42f, -0.15f)
+            close()
+        }
     }
 
-    /**
-     * 在屏幕绝对物理坐标 `(screenX, screenY)` 触发一次小兔子点击特效（供全屏悬浮窗调用）。
-     * 自动减去悬浮窗在屏幕上的真实起始偏移，避免刘海/状态栏导致 1~2mm 坐标偏差。
-     */
     fun triggerTapAtScreen(slot: Int, screenX: Float, screenY: Float) {
         getLocationOnScreen(windowLocation)
         val localX = screenX - windowLocation[0]
@@ -246,9 +274,6 @@ class BunnyEffectView @JvmOverloads constructor(
         triggerTapLocal(localX, localY)
     }
 
-    /**
-     * 在屏幕绝对物理坐标 `(screenX, screenY)` 处理手指滑动拖尾（供全屏悬浮窗调用）。
-     */
     fun triggerMoveAtScreen(slot: Int, screenX: Float, screenY: Float) {
         if (!effectSettings.trailEnabled) return
         getLocationOnScreen(windowLocation)
@@ -257,78 +282,88 @@ class BunnyEffectView @JvmOverloads constructor(
         triggerMoveLocal(slot, localX, localY)
     }
 
-    /**
-     * 手指抬起时清理该槽位的滑动轨迹锚点
-     */
     fun triggerUp(slot: Int) {
         val clampedSlot = slot.coerceIn(0, lastTrailX.lastIndex)
         lastTrailX[clampedSlot] = Float.NaN
         lastTrailY[clampedSlot] = Float.NaN
     }
 
-    /**
-     * 在当前 View 内部坐标 `(localX, localY)` 触发一次完整的小兔子 + 星星爱心爆发动画
-     */
+    private fun resolveAvatarKind(themeStyle: String): Int {
+        return when (themeStyle) {
+            BunnyPrefs.THEME_PINK_BUNNY -> AVATAR_PINK_BUNNY
+            BunnyPrefs.THEME_LUSI_WINK -> AVATAR_LUSI_WINK
+            BunnyPrefs.THEME_LUSI_HOOD -> AVATAR_LUSI_HOOD
+            else -> {
+                blindBoxToggle++
+                if (blindBoxToggle % 2 == 1) AVATAR_LUSI_WINK else AVATAR_LUSI_HOOD
+            }
+        }
+    }
+
     fun triggerTapLocal(localX: Float, localY: Float) {
         val cfg = effectSettings
+        val isPurple = BunnyPrefs.isPurpleTheme(cfg.themeStyle)
         val now = SystemClock.uptimeMillis()
-        val baseBunnyRadius = 25f * density * cfg.sizeScale
+        val baseRadius = (if (isPurple) 38f else 25f) * density * cfg.sizeScale
 
-        // 1. 从对象池分配一个小兔子实例
-        val bunny = bunnyPool[bunnyCursor]
-        bunnyCursor = (bunnyCursor + 1) % MAX_BUNNIES
-        bunny.active = true
-        bunny.startX = localX
-        bunny.startY = localY
-        bunny.startTimeMs = now
-        bunny.durationMs = cfg.durationMs
-        bunny.baseRadiusPx = baseBunnyRadius
-        bunny.maxAlpha = cfg.opacity
-        bunny.tiltDeg = (Random.nextFloat() - 0.5f) * 14f // ±7° 俏皮微歪头
-        bunny.floatDistancePx = 20f * density * cfg.sizeScale
+        val node = avatarPool[avatarCursor]
+        avatarCursor = (avatarCursor + 1) % MAX_AVATARS
+        node.active = true
+        node.avatarKind = resolveAvatarKind(cfg.themeStyle)
+        node.startX = localX
+        node.startY = localY
+        node.startTimeMs = now
+        node.durationMs = cfg.durationMs
+        node.baseRadiusPx = baseRadius
+        node.maxAlpha = cfg.opacity
+        node.tiltDeg = (Random.nextFloat() - 0.5f) * 14f
+        node.floatDistancePx = 21f * density * cfg.sizeScale
 
-        // 2. 在兔头周围生成 7 颗放射状散开的小爱心与小星星粒子
         val particleCount = 7
         val angleStep = (Math.PI * 2.0) / particleCount
         val baseAngleOffset = Random.nextDouble(0.0, Math.PI * 2.0)
+        val palette = if (isPurple) PURPLE_PARTICLE_COLORS else PINK_PARTICLE_COLORS
 
         for (i in 0 until particleCount) {
-            val jitter = (Random.nextDouble() - 0.5) * 0.42
+            val jitter = (Random.nextDouble() - 0.5) * 0.36
             val angle = baseAngleOffset + i * angleStep + jitter
-            val dist = baseBunnyRadius * (1.45f + Random.nextFloat() * 0.72f)
+            val dist = baseRadius * (if (isPurple) (1.26f + Random.nextFloat() * 0.56f) else (1.45f + Random.nextFloat() * 0.70f))
             val p = nextParticle()
             p.active = true
-            p.shape = when (i % 3) {
-                0 -> SHAPE_HEART
-                1 -> SHAPE_STAR_4
-                else -> SHAPE_STAR_5
-            }
-            p.color = if (p.shape == SHAPE_HEART) {
-                if (i % 2 == 0) 0xFFFF7EA5.toInt() else 0xFFFF9BB8.toInt()
+            p.shape = if (isPurple) {
+                when (i % 4) {
+                    0 -> SHAPE_CANELE
+                    1 -> SHAPE_CHUBBY_STAR
+                    2 -> SHAPE_MINI_BUNNY
+                    else -> SHAPE_HEART
+                }
             } else {
-                if (i % 2 == 0) 0xFFFFD43B.toInt() else 0xFFFFE57F.toInt()
+                when (i % 3) {
+                    0 -> SHAPE_HEART
+                    1 -> SHAPE_STAR_4
+                    else -> SHAPE_CHUBBY_STAR
+                }
             }
-            p.startX = localX + (cos(angle) * baseBunnyRadius * 0.35f).toFloat()
-            p.startY = localY + (sin(angle) * baseBunnyRadius * 0.35f).toFloat()
+            p.color = palette[i % palette.size]
+            p.startX = localX + (cos(angle) * baseRadius * 0.26f).toFloat()
+            p.startY = localY + (sin(angle) * baseRadius * 0.26f).toFloat()
             p.targetDx = (cos(angle) * dist).toFloat()
             p.targetDy = (sin(angle) * dist).toFloat() - 8f * density * cfg.sizeScale
             p.startTimeMs = now
-            p.durationMs = (cfg.durationMs * (0.82f + Random.nextFloat() * 0.22f)).toInt()
-            p.baseSizePx = (6.8f + Random.nextFloat() * 3.4f) * density * cfg.sizeScale
-            p.startAngleDeg = Random.nextFloat() * 40f - 20f
-            p.spinDeg = (if (Random.nextBoolean()) 1f else -1f) * (55f + Random.nextFloat() * 75f)
+            p.durationMs = (cfg.durationMs * (0.85f + Random.nextFloat() * 0.22f)).toInt()
+            p.baseSizePx = (if (isPurple) (9.0f + Random.nextFloat() * 3.2f) else (6.8f + Random.nextFloat() * 3.2f)) * density * cfg.sizeScale
+            p.startAngleDeg = Random.nextFloat() * 28f - 14f
+            p.spinDeg = (if (Random.nextBoolean()) 1f else -1f) * (35f + Random.nextFloat() * 55f)
             p.maxAlpha = cfg.opacity
         }
 
         postInvalidateOnAnimation()
     }
 
-    /**
-     * 在手指滑动轨迹上洒出轻盈的小星星与小爱心跟手拖尾
-     */
     fun triggerMoveLocal(slot: Int, localX: Float, localY: Float) {
         val cfg = effectSettings
         if (!cfg.trailEnabled) return
+        val isPurple = BunnyPrefs.isPurpleTheme(cfg.themeStyle)
 
         val idx = slot.coerceIn(0, lastTrailX.lastIndex)
         val now = SystemClock.uptimeMillis()
@@ -337,7 +372,7 @@ class BunnyEffectView @JvmOverloads constructor(
 
         if (!prevX.isNaN() && !prevY.isNaN()) {
             val dist = hypot(localX - prevX, localY - prevY)
-            val minStepPx = 13f * density
+            val minStepPx = 14f * density
             if (dist < minStepPx && (now - lastTrailTimeMs[idx] < 36L || dist < 5f * density)) {
                 return
             }
@@ -349,29 +384,39 @@ class BunnyEffectView @JvmOverloads constructor(
 
         val p = nextParticle()
         p.active = true
-        p.shape = when (Random.nextInt(3)) {
-            0 -> SHAPE_HEART
-            1 -> SHAPE_STAR_4
-            else -> SHAPE_STAR_5
+        p.shape = if (isPurple) {
+            when (Random.nextInt(4)) {
+                0 -> SHAPE_CHUBBY_STAR
+                1 -> SHAPE_MINI_BUNNY
+                2 -> SHAPE_HEART
+                else -> SHAPE_CANELE
+            }
+        } else {
+            when (Random.nextInt(3)) {
+                0 -> SHAPE_HEART
+                1 -> SHAPE_STAR_4
+                else -> SHAPE_CHUBBY_STAR
+            }
         }
-        p.color = PARTICLE_COLORS[Random.nextInt(PARTICLE_COLORS.size)]
-        val spread = 14f * density * cfg.sizeScale
+        val palette = if (isPurple) PURPLE_PARTICLE_COLORS else PINK_PARTICLE_COLORS
+        p.color = palette[Random.nextInt(palette.size)]
+        val spread = 15f * density * cfg.sizeScale
         p.startX = localX + (Random.nextFloat() - 0.5f) * 6f * density
         p.startY = localY + (Random.nextFloat() - 0.5f) * 6f * density
-        p.targetDx = (Random.nextFloat() - 0.5f) * spread * 1.6f
-        p.targetDy = -spread * (0.5f + Random.nextFloat() * 0.8f)
+        p.targetDx = (Random.nextFloat() - 0.5f) * spread * 1.5f
+        p.targetDy = -spread * (0.45f + Random.nextFloat() * 0.75f)
         p.startTimeMs = now
-        p.durationMs = (cfg.durationMs * 0.62f).toInt().coerceAtLeast(320)
-        p.baseSizePx = (5.4f + Random.nextFloat() * 2.8f) * density * cfg.sizeScale
-        p.startAngleDeg = Random.nextFloat() * 30f - 15f
-        p.spinDeg = (Random.nextFloat() - 0.5f) * 140f
-        p.maxAlpha = (cfg.opacity * 0.9f).coerceAtMost(1f)
+        p.durationMs = (cfg.durationMs * 0.64f).toInt().coerceAtLeast(340)
+        p.baseSizePx = (if (isPurple) 7.4f else 5.5f) * density * cfg.sizeScale
+        p.startAngleDeg = Random.nextFloat() * 24f - 12f
+        p.spinDeg = (Random.nextFloat() - 0.5f) * 95f
+        p.maxAlpha = (cfg.opacity * 0.94f).coerceAtMost(1f)
 
         postInvalidateOnAnimation()
     }
 
     fun clearAllEffects() {
-        for (b in bunnyPool) b.active = false
+        for (b in avatarPool) b.active = false
         for (p in particlePool) p.active = false
         invalidate()
     }
@@ -384,9 +429,7 @@ class BunnyEffectView @JvmOverloads constructor(
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!interactivePreview) {
-            return false
-        }
+        if (!interactivePreview) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val idx = event.actionIndex
@@ -423,8 +466,9 @@ class BunnyEffectView @JvmOverloads constructor(
         val now = SystemClock.uptimeMillis()
         var hasActiveAnimation = false
         val highContrast = effectSettings.highContrastHalo
+        val isPurple = BunnyPrefs.isPurpleTheme(effectSettings.themeStyle)
 
-        // 1. 先绘制放射与拖尾粒子（位于小兔子下层与周围，层次分明）
+        // 1. 绘制周围散开与拖尾的小贴纸粒子（可露丽小蛋糕 / 胖紫星 / 丁香紫兔 / 爱心）
         for (p in particlePool) {
             if (!p.active) continue
             val elapsed = now - p.startTimeMs
@@ -434,27 +478,25 @@ class BunnyEffectView @JvmOverloads constructor(
             }
             hasActiveAnimation = true
             val t = (elapsed.toFloat() / p.durationMs.toFloat()).coerceIn(0f, 1f)
-            // Ease-out 放射位移曲线：初速度轻快，末端柔和停驻
             val moveProgress = 1f - (1f - t) * (1f - t) * (1f - t)
             val cx = p.startX + p.targetDx * moveProgress
             val cy = p.startY + p.targetDy * moveProgress
 
-            // 前 18% 快速放大，随后逐渐缩小至 0.22f
             val scale = if (t < 0.18f) {
                 0.35f + (t / 0.18f) * 0.75f
             } else {
-                1.10f * (1f - ((t - 0.18f) / 0.82f) * 0.78f)
+                1.10f * (1f - ((t - 0.18f) / 0.82f) * 0.75f)
             }
-            val alphaFactor = if (t < 0.35f) 1f else (1f - (t - 0.35f) / 0.65f)
+            val alphaFactor = if (t < 0.38f) 1f else (1f - (t - 0.38f) / 0.62f)
             val alphaInt = (p.maxAlpha * alphaFactor * 255f).toInt().coerceIn(0, 255)
             if (alphaInt <= 2) continue
 
             val rot = p.startAngleDeg + p.spinDeg * moveProgress
-            drawParticle(canvas, p.shape, p.color, cx, cy, p.baseSizePx * scale, rot, alphaInt, highContrast)
+            drawStickerParticle(canvas, p.shape, p.color, cx, cy, p.baseSizePx * scale, rot, alphaInt, highContrast, isPurple)
         }
 
-        // 2. 绘制主角：Q 弹粉色小兔子头像 + 指尖精准落点涟漪圈
-        for (b in bunnyPool) {
+        // 2. 绘制主角（Q 版露思手账贴纸 或 粉色小兔子）
+        for (b in avatarPool) {
             if (!b.active) continue
             val elapsed = now - b.startTimeMs
             if (elapsed >= b.durationMs) {
@@ -464,51 +506,67 @@ class BunnyEffectView @JvmOverloads constructor(
             hasActiveAnimation = true
             val t = (elapsed.toFloat() / b.durationMs.toFloat()).coerceIn(0f, 1f)
 
-            // (a) 指尖精确点击点涟漪光圈（前 48% 时间显示，方便观众看清精确点击像素点）
-            if (t < 0.48f) {
-                val rt = t / 0.48f
-                val rippleR = b.baseRadiusPx * (0.28f + rt * 0.92f)
+            if (t < 0.46f) {
+                val rt = t / 0.46f
+                val rippleR = b.baseRadiusPx * (0.25f + rt * 0.82f)
                 val rippleAlpha = ((1f - rt) * b.maxAlpha * 185f).toInt().coerceIn(0, 255)
                 if (highContrast) {
-                    ripplePaint.color = Color.argb((rippleAlpha * 0.85f).toInt(), 255, 255, 255)
-                    ripplePaint.strokeWidth = 4.2f * density
+                    ripplePaint.color = Color.argb((rippleAlpha * 0.88f).toInt(), 255, 255, 255)
+                    ripplePaint.strokeWidth = 4.0f * density
                     canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
                 }
-                ripplePaint.color = applyAlpha(COLOR_BUNNY_STROKE, rippleAlpha)
+                val ringColor = if (b.avatarKind != AVATAR_PINK_BUNNY) 0xFFC084FC.toInt() else COLOR_BUNNY_STROKE
+                ripplePaint.color = applyAlpha(ringColor, rippleAlpha)
                 ripplePaint.strokeWidth = 2.2f * density
                 canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
             }
 
-            // (b) “啵”的 Q 弹缩放曲线：OvershootInterpolator 从 0.2f -> ~1.16f -> 回弹 1.0f
             val scale = if (t < 0.44f) {
                 val popT = (t / 0.44f).coerceIn(0f, 1f)
                 0.20f + 0.80f * overshoot.getInterpolation(popT)
             } else {
                 val tailT = (t - 0.44f) / 0.56f
-                1.00f - 0.08f * tailT
+                1.00f - 0.07f * tailT
             }
 
-            // (c) 轻盈上浮与平滑淡出
             val floatProgress = 1f - (1f - t) * (1f - t)
             val cy = b.startY - b.floatDistancePx * floatProgress
-            val alphaFactor = if (t < 0.52f) {
+            val alphaFactor = if (t < 0.56f) {
                 1f
             } else {
-                val fadeT = (t - 0.52f) / 0.48f
+                val fadeT = (t - 0.56f) / 0.44f
                 (1f - fadeT) * (1f - fadeT)
             }
             val alphaInt = (b.maxAlpha * alphaFactor * 255f).toInt().coerceIn(0, 255)
             if (alphaInt <= 2) continue
 
-            drawCuteBunny(
-                canvas = canvas,
-                cx = b.startX,
-                cy = cy,
-                radiusPx = b.baseRadiusPx * scale,
-                tiltDeg = b.tiltDeg * (1f - 0.35f * t),
-                alpha = alphaInt,
-                highContrastHalo = highContrast
-            )
+            val stickerBmp = when (b.avatarKind) {
+                AVATAR_LUSI_WINK -> stickerWinkBitmap
+                AVATAR_LUSI_HOOD -> stickerHoodBitmap
+                else -> null
+            }
+
+            if (stickerBmp != null) {
+                drawRosyStickerBitmap(
+                    canvas = canvas,
+                    bitmap = stickerBmp,
+                    cx = b.startX,
+                    cy = cy,
+                    radiusPx = b.baseRadiusPx * scale,
+                    tiltDeg = b.tiltDeg * (1f - 0.35f * t),
+                    alpha = alphaInt
+                )
+            } else {
+                drawCuteBunny(
+                    canvas = canvas,
+                    cx = b.startX,
+                    cy = cy,
+                    radiusPx = b.baseRadiusPx * scale,
+                    tiltDeg = b.tiltDeg * (1f - 0.35f * t),
+                    alpha = alphaInt,
+                    highContrastHalo = highContrast
+                )
+            }
         }
 
         if (hasActiveAnimation) {
@@ -516,7 +574,26 @@ class BunnyEffectView @JvmOverloads constructor(
         }
     }
 
-    private fun drawParticle(
+    private fun drawRosyStickerBitmap(
+        canvas: Canvas,
+        bitmap: Bitmap,
+        cx: Float,
+        cy: Float,
+        radiusPx: Float,
+        tiltDeg: Float,
+        alpha: Int
+    ) {
+        if (radiusPx <= 1f) return
+        canvas.save()
+        canvas.translate(cx, cy)
+        canvas.rotate(tiltDeg)
+        bitmapPaint.alpha = alpha
+        dstStickerRect.set(-radiusPx, -radiusPx, radiusPx, radiusPx)
+        canvas.drawBitmap(bitmap, null, dstStickerRect, bitmapPaint)
+        canvas.restore()
+    }
+
+    private fun drawStickerParticle(
         canvas: Canvas,
         shape: Int,
         color: Int,
@@ -525,35 +602,77 @@ class BunnyEffectView @JvmOverloads constructor(
         radiusPx: Float,
         rotationDeg: Float,
         alpha: Int,
-        highContrastHalo: Boolean
+        highContrastHalo: Boolean,
+        crayonOutline: Boolean
     ) {
-        if (radiusPx <= 0.5f) return
-        val unitPath = when (shape) {
-            SHAPE_HEART -> heartUnitPath
-            SHAPE_STAR_4 -> star4UnitPath
-            else -> star5UnitPath
-        }
+        if (radiusPx <= 1f) return
 
         canvas.save()
         canvas.translate(cx, cy)
-        // 四角闪星保持灵动微旋，爱心与五角星跟随旋转
-        canvas.rotate(if (shape == SHAPE_HEART) rotationDeg * 0.45f else rotationDeg)
+        canvas.rotate(rotationDeg * 0.5f)
         canvas.scale(radiusPx, radiusPx)
 
-        if (highContrastHalo) {
-            haloPaint.color = Color.argb((alpha * 0.85f).toInt().coerceIn(0, 255), 255, 255, 255)
-            haloPaint.strokeWidth = (2.2f * density / radiusPx).coerceAtMost(0.45f)
-            canvas.drawPath(unitPath, haloPaint)
+        when (shape) {
+            SHAPE_CANELE -> {
+                // 🍒 可露丽小蛋糕手账贴纸（自带白色贴纸边 + 焦糖棕蛋糕 + 笑脸 + 顶部红樱桃）
+                if (highContrastHalo) {
+                    haloPaint.color = Color.argb((alpha * 0.95f).toInt(), 255, 255, 255)
+                    haloPaint.strokeWidth = 0.42f
+                    canvas.drawPath(caneleBodyUnitPath, haloPaint)
+                }
+                fillPaint.color = applyAlpha(0xFFC68B59.toInt(), alpha)
+                strokePaint.color = applyAlpha(0xFF5C4038.toInt(), alpha)
+                strokePaint.strokeWidth = 0.16f
+                canvas.drawPath(caneleBodyUnitPath, fillPaint)
+                canvas.drawPath(caneleBodyUnitPath, strokePaint)
+
+                fillPaint.color = applyAlpha(0xFF4A302C.toInt(), alpha)
+                canvas.drawCircle(-0.23f, 0.12f, 0.08f, fillPaint)
+                canvas.drawCircle(0.23f, 0.12f, 0.08f, fillPaint)
+
+                fillPaint.color = applyAlpha(0xFFFB4B6F.toInt(), alpha)
+                canvas.drawCircle(0f, -0.68f, 0.25f, fillPaint)
+                canvas.drawCircle(0f, -0.68f, 0.25f, strokePaint)
+            }
+
+            SHAPE_MINI_BUNNY -> {
+                // 🐰 丁香紫迷你小兔头手账贴纸
+                if (highContrastHalo) {
+                    haloPaint.color = Color.argb((alpha * 0.95f).toInt(), 255, 255, 255)
+                    haloPaint.strokeWidth = 0.44f
+                    canvas.drawPath(miniBunnyUnitPath, haloPaint)
+                }
+                fillPaint.color = applyAlpha(0xFFE9D5FF.toInt(), alpha)
+                strokePaint.color = applyAlpha(0xFF5A4664.toInt(), alpha)
+                strokePaint.strokeWidth = 0.16f
+                canvas.drawPath(miniBunnyUnitPath, fillPaint)
+                canvas.drawPath(miniBunnyUnitPath, strokePaint)
+            }
+
+            else -> {
+                val unitPath = when (shape) {
+                    SHAPE_HEART -> heartUnitPath
+                    SHAPE_STAR_4 -> star4UnitPath
+                    else -> chubbyStarUnitPath
+                }
+                if (highContrastHalo) {
+                    haloPaint.color = Color.argb((alpha * 0.92f).toInt(), 255, 255, 255)
+                    haloPaint.strokeWidth = 0.42f
+                    canvas.drawPath(unitPath, haloPaint)
+                }
+                fillPaint.color = applyAlpha(color, alpha)
+                canvas.drawPath(unitPath, fillPaint)
+                if (crayonOutline) {
+                    strokePaint.color = applyAlpha(0xFF5A4664.toInt(), alpha)
+                    strokePaint.strokeWidth = 0.16f
+                    canvas.drawPath(unitPath, strokePaint)
+                }
+            }
         }
 
-        fillPaint.color = applyAlpha(color, alpha)
-        canvas.drawPath(unitPath, fillPaint)
         canvas.restore()
     }
 
-    /**
-     * 在单位坐标系（R = 100）中绘制圆润 Q 萌的马卡龙粉小兔子头像
-     */
     private fun drawCuteBunny(
         canvas: Canvas,
         cx: Float,
@@ -571,16 +690,14 @@ class BunnyEffectView @JvmOverloads constructor(
         canvas.rotate(tiltDeg)
         canvas.scale(unitScale, unitScale)
 
-        // 可选：腾讯会议视频流增强——柔白高亮外轮廓（让浅色/复杂背景下的粉色兔头依旧清晰可辨）
         if (highContrastHalo) {
             haloPaint.color = Color.argb((alpha * 0.90f).toInt().coerceIn(0, 255), 255, 255, 255)
             haloPaint.strokeWidth = 15.5f
             canvas.drawPath(leftEarOuterPath, haloPaint)
             canvas.drawPath(rightEarOuterPath, haloPaint)
-            canvas.drawOval(headRect, haloPaint)
+            canvas.drawOval(bunnyHeadRect, haloPaint)
         }
 
-        // 1. 左右外耳填充 + 莓果粉描边
         fillPaint.color = applyAlpha(COLOR_BUNNY_FILL, alpha)
         strokePaint.color = applyAlpha(COLOR_BUNNY_STROKE, alpha)
         strokePaint.strokeWidth = 7.2f
@@ -590,23 +707,19 @@ class BunnyEffectView @JvmOverloads constructor(
         canvas.drawPath(rightEarOuterPath, fillPaint)
         canvas.drawPath(rightEarOuterPath, strokePaint)
 
-        // 2. 内耳淡粉填充 (#FFD9E3)
         fillPaint.color = applyAlpha(COLOR_INNER_EAR, alpha)
         canvas.drawPath(leftEarInnerPath, fillPaint)
         canvas.drawPath(rightEarInnerPath, fillPaint)
 
-        // 3. 圆润包子脸兔头填充 (#FFB6C8) + 描边 (#FF7EA5)
         fillPaint.color = applyAlpha(COLOR_BUNNY_FILL, alpha)
-        canvas.drawOval(headRect, fillPaint)
-        canvas.drawOval(headRect, strokePaint)
+        canvas.drawOval(bunnyHeadRect, fillPaint)
+        canvas.drawOval(bunnyHeadRect, strokePaint)
 
-        // 4. 粉嫩椭圆腮红 (#FF8FAB)
         val blushAlpha = (alpha * 0.88f).toInt().coerceIn(0, 255)
         fillPaint.color = applyAlpha(COLOR_BLUSH, blushAlpha)
         canvas.drawOval(-56f, 15f, -30f, 33f, fillPaint)
         canvas.drawOval(30f, 15f, 56f, 33f, fillPaint)
 
-        // 5. 深棕圆豆豆眼 (#3D232A) + 灵动白色高光点
         fillPaint.color = applyAlpha(COLOR_EYE_MOUTH, alpha)
         canvas.drawOval(-35f, -6f, -19f, 13f, fillPaint)
         canvas.drawOval(19f, -6f, 35f, 13f, fillPaint)
@@ -615,13 +728,12 @@ class BunnyEffectView @JvmOverloads constructor(
         canvas.drawCircle(-29.5f, -0.5f, 3.3f, fillPaint)
         canvas.drawCircle(24.5f, -0.5f, 3.3f, fillPaint)
 
-        // 6. 迷你粉色小鼻头 + “ω” 形可爱小嘴巴
         fillPaint.color = applyAlpha(COLOR_NOSE, alpha)
         canvas.drawOval(-5.5f, 12f, 5.5f, 19.5f, fillPaint)
 
         strokePaint.color = applyAlpha(COLOR_EYE_MOUTH, alpha)
         strokePaint.strokeWidth = 5.6f
-        canvas.drawPath(mouthPath, strokePaint)
+        canvas.drawPath(bunnyMouthPath, strokePaint)
 
         canvas.restore()
     }

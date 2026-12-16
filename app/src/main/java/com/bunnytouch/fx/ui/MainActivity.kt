@@ -1,14 +1,20 @@
 package com.bunnytouch.fx.ui
 
 import android.Manifest
+import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -44,6 +50,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     private var suppressUiEvents = false
     private var shouldCheckUpdateOnOpen = true
     private var jumpingToPermissionScreen = false
+    private var isWelcomeDialogShowing = false
 
     private val shizukuPermissionListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -90,12 +97,50 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
     override fun onStart() {
         super.onStart()
-        // 每次用户打开应用（含从桌面/后台重新切回应用）时自动检查并弹出专属更新提示
-        if (shouldCheckUpdateOnOpen && UpdateManager.pendingInstallApkFile == null) {
+        // 新用户首次打开先展示专属欢迎弹窗（关闭后永久不再显示），再进行远程更新检查
+        if (!BunnyPrefs.hasShownWelcome(this)) {
+            showFirstTimeWelcomeDialog()
+        } else if (shouldCheckUpdateOnOpen && UpdateManager.pendingInstallApkFile == null) {
             shouldCheckUpdateOnOpen = false
             UpdateManager.checkForUpdateInActivity(this, manualTrigger = false)
         }
         jumpingToPermissionScreen = false
+    }
+
+    private fun showFirstTimeWelcomeDialog() {
+        if (isWelcomeDialogShowing || isFinishing || isDestroyed) return
+        isWelcomeDialogShowing = true
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_welcome, null)
+        dialog.setContentView(view)
+        dialog.setCancelable(true)
+        dialog.setCanceledOnTouchOutside(false)
+
+        val screenW = resources.displayMetrics.widthPixels
+        val maxDialogW = (440 * resources.displayMetrics.density).toInt()
+        val targetW = (screenW * 0.86f).toInt().coerceAtMost(maxDialogW)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setLayout(targetW, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+
+        dialog.setOnDismissListener {
+            isWelcomeDialogShowing = false
+            BunnyPrefs.markWelcomeShown(this)
+            if (shouldCheckUpdateOnOpen && UpdateManager.pendingInstallApkFile == null) {
+                shouldCheckUpdateOnOpen = false
+                UpdateManager.checkForUpdateInActivity(this, manualTrigger = false)
+            }
+        }
+
+        view.findViewById<View>(R.id.btnWelcomeClose).setOnClickListener {
+            BunnyPrefs.markWelcomeShown(this)
+            dialog.dismiss()
+        }
+
+        dialog.show()
     }
 
     override fun onStop() {
@@ -149,6 +194,21 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         binding.btnCheckUpdate.setOnClickListener {
             UpdateManager.checkForUpdateInActivity(this, manualTrigger = true)
         }
+
+        // 0b. 主题一键切换按钮（双款露思盲盒交替 / 双丸子Wink / 紫兔帽ROSY / 粉色小兔子）
+        fun selectTheme(style: String) {
+            val updated = currentSettings.copy(themeStyle = style)
+            saveAndSyncSettings(updated)
+            applyThemePalette(updated.themeStyle)
+            binding.previewEffectView.triggerTapLocal(
+                binding.previewEffectView.width * 0.5f,
+                binding.previewEffectView.height * 0.55f
+            )
+        }
+        binding.btnThemePurpleLusi.setOnClickListener { selectTheme(BunnyPrefs.THEME_PURPLE_LUSI) }
+        binding.btnThemeLusiWink.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_WINK) }
+        binding.btnThemeLusiHood.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_HOOD) }
+        binding.btnThemePinkBunny.setOnClickListener { selectTheme(BunnyPrefs.THEME_PINK_BUNNY) }
 
         // 1. 悬浮窗权限跳转按钮
         binding.btnGrantOverlay.setOnClickListener {
@@ -226,9 +286,83 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
             updateSliderLabels(snappedSize, snappedOpacity, snappedDuration)
             binding.previewEffectView.effectSettings = s
+            applyThemePalette(s.themeStyle)
         } finally {
             suppressUiEvents = false
         }
+    }
+
+    /**
+     * 根据当前选中的特效主题，动态切换全局紫色（可露丽香芋紫）与粉色（马卡龙粉）界面视觉风格
+     */
+    private fun applyThemePalette(themeStyle: String) {
+        val isPurple = BunnyPrefs.isPurpleTheme(themeStyle)
+        val primaryColor = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_primary else R.color.pink_primary
+        )
+        val darkColor = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_primary_dark else R.color.pink_primary_dark
+        )
+        val softColor = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_soft_fill else R.color.pink_soft_fill
+        )
+        val pageBg = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_bg_page else R.color.pink_bg_page
+        )
+        val mutedText = ContextCompat.getColor(this, R.color.text_secondary)
+        val white = ContextCompat.getColor(this, R.color.white)
+
+        window.statusBarColor = pageBg
+        binding.rootScrollView.setBackgroundColor(pageBg)
+
+        val themeButtons = listOf(
+            binding.btnThemePurpleLusi to BunnyPrefs.THEME_PURPLE_LUSI,
+            binding.btnThemeLusiWink to BunnyPrefs.THEME_LUSI_WINK,
+            binding.btnThemeLusiHood to BunnyPrefs.THEME_LUSI_HOOD,
+            binding.btnThemePinkBunny to BunnyPrefs.THEME_PINK_BUNNY
+        )
+        for ((btn, key) in themeButtons) {
+            if (key == themeStyle) {
+                btn.backgroundTintList = ColorStateList.valueOf(primaryColor)
+                btn.setTextColor(white)
+            } else {
+                btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                btn.setTextColor(mutedText)
+            }
+        }
+
+        if (isPurple) {
+            binding.tvPreviewWatermark.text = "💜 在此区域用单指、多指点击或按住滑动\n立刻预览Q版露思贴纸 + 可露丽小蛋糕/胖紫星粒子"
+        } else {
+            binding.tvPreviewWatermark.text = "🐰 在此区域用单指、多指点击或按住滑动\n立刻预览粉色小兔子 + 星星爱心特效"
+        }
+        binding.tvPreviewWatermark.setTextColor(primaryColor)
+
+        val primaryTint = ColorStateList.valueOf(primaryColor)
+        val softTint = ColorStateList.valueOf(softColor)
+        binding.btnGrantOverlay.backgroundTintList = primaryTint
+        binding.btnGrantShizuku.backgroundTintList = primaryTint
+        binding.btnAutoCalibrate.backgroundTintList = primaryTint
+        binding.btnCheckUpdate.setTextColor(darkColor)
+
+        for (slider in listOf(binding.sliderSize, binding.sliderOpacity, binding.sliderDuration)) {
+            slider.thumbTintList = primaryTint
+            slider.trackActiveTintList = primaryTint
+            slider.trackInactiveTintList = softTint
+        }
+        binding.tvSizeValue.setTextColor(darkColor)
+        binding.tvOpacityValue.setTextColor(darkColor)
+        binding.tvDurationValue.setTextColor(darkColor)
+
+        renderRunningState(
+            running = BunnyPrefs.isServiceRunning,
+            paused = BunnyPrefs.isPrivacyPaused,
+            deviceInfo = BunnyPrefs.detectedDeviceSummary
+        )
     }
 
     private fun bindSettingControlListeners() {
@@ -423,13 +557,24 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun renderRunningState(running: Boolean, paused: Boolean, deviceInfo: String) {
+        val isPurple = BunnyPrefs.isPurpleTheme(currentSettings.themeStyle)
+        val activeColor = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_primary else R.color.pink_primary
+        )
+        val runningColor = ContextCompat.getColor(
+            this,
+            if (isPurple) R.color.purple_primary_dark else R.color.pink_primary_dark
+        )
+        val themeName = if (isPurple) "紫韵Q版露思特效" else "粉色小兔子特效"
+
         if (running) {
-            binding.btnToggleMaster.text = "关闭小兔子特效（运行中）"
-            binding.btnToggleMaster.backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.pink_primary_dark))
+            binding.btnToggleMaster.text = "关闭$themeName（运行中）"
+            binding.btnToggleMaster.backgroundTintList = ColorStateList.valueOf(runningColor)
             binding.btnQuickPause.visibility = View.VISIBLE
+            binding.btnQuickPause.setTextColor(runningColor)
             binding.btnQuickPause.text = if (paused) {
-                "🐰 恢复显示小兔子特效（当前防窥暂停中）"
+                "✨ 恢复显示$themeName（当前防窥暂停中）"
             } else {
                 "🙈 临时暂停显示（切出游戏打字/输密码防窥）"
             }
@@ -439,9 +584,8 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
                 "全屏穿透运行中 · 可在通知栏或下拉控制中心随时关闭"
             }
         } else {
-            binding.btnToggleMaster.text = "开启小兔子特效"
-            binding.btnToggleMaster.backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.pink_primary))
+            binding.btnToggleMaster.text = "开启$themeName"
+            binding.btnToggleMaster.backgroundTintList = ColorStateList.valueOf(activeColor)
             binding.btnQuickPause.visibility = View.GONE
             binding.tvRunningDeviceHint.text = "开启后可在通知栏或右上角下拉控制中心随时关闭/暂停"
         }

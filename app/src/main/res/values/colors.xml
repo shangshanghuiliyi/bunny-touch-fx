@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- 经典粉色主题色板 -->
     <color name="pink_bg_page">#FFF6F9</color>
     <color name="pink_card_surface">#FFFFFF</color>
     <color name="pink_card_stroke">#FFD9E5</color>
@@ -9,8 +10,18 @@
     <color name="pink_soft_fill">#FFEAF0</color>
     <color name="pink_preview_bg">#FFF0F5</color>
     <color name="pink_blush">#FF8FAB</color>
-    <color name="text_primary">#3D232A</color>
-    <color name="text_secondary">#7D5A65</color>
+
+    <!-- 可露丽香芋紫（赵露思应援色）主题色板 -->
+    <color name="purple_bg_page">#F8F4FF</color>
+    <color name="purple_card_stroke">#E4D4FF</color>
+    <color name="purple_primary">#9333EA</color>
+    <color name="purple_primary_dark">#7E22CE</color>
+    <color name="purple_macaron">#C084FC</color>
+    <color name="purple_soft_fill">#F3E8FF</color>
+    <color name="purple_preview_bg">#F5EEFF</color>
+
+    <color name="text_primary">#34203B</color>
+    <color name="text_secondary">#6F567A</color>
     <color name="status_ok_bg">#E7F9EF</color>
     <color name="status_ok_text">#1F8A54</color>
     <color name="status_warn_bg">#FFF0E5</color>

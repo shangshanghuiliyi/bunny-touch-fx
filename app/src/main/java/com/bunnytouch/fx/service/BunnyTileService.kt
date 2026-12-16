@@ -72,9 +72,9 @@ class BunnyTileService : TileService() {
         val tile = qsTile ?: return
         tile.state = if (running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         tile.label = if (running && BunnyPrefs.isPrivacyPaused) {
-            "兔兔特效(已暂停)"
+            "RosyClick(暂停)"
         } else {
-            "兔兔点击特效"
+            "冰南&RosyClick"
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             tile.subtitle = if (running) {

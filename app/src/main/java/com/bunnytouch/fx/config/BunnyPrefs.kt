@@ -8,8 +8,9 @@ import java.util.concurrent.CopyOnWriteArraySet
  * 全局特效参数与华为平板坐标校准配置中心（支持多组件实时热更新）
  */
 data class EffectSettings(
-    val sizeScale: Float = 1.05f,          // 特效大小倍率：0.6f ~ 1.8f
-    val opacity: Float = 0.94f,            // 整体透明度：0.3f ~ 1.0f
+    val themeStyle: String = BunnyPrefs.THEME_PURPLE_LUSI, // 特效主题："purple_lusi" 或 "pink_bunny"
+    val sizeScale: Float = 1.12f,          // 特效大小倍率：0.6f ~ 1.8f
+    val opacity: Float = 0.95f,            // 整体透明度：0.3f ~ 1.0f
     val durationMs: Int = 720,             // 动画持续时长：450ms ~ 1200ms
     val trailEnabled: Boolean = true,      // 滑动/摇杆跟手星心拖尾
     val highContrastHalo: Boolean = true,  // 腾讯会议高对比柔白外圈（防视频流压缩糊化）
@@ -33,6 +34,14 @@ data class RawTouchSample(
 object BunnyPrefs {
     private const val PREF_NAME = "bunny_touch_fx_prefs"
 
+    const val THEME_PURPLE_LUSI = "purple_lusi" // 默认：双款 Q 版露思盲盒交替
+    const val THEME_LUSI_WINK = "lusi_wink"     // 仅双丸子紫蝴蝶结 Wink 款
+    const val THEME_LUSI_HOOD = "lusi_hood"     // 仅紫兔耳帽 ♡ROSY 款
+    const val THEME_PINK_BUNNY = "pink_bunny"   // 经典粉色小兔子
+
+    fun isPurpleTheme(style: String): Boolean = style != THEME_PINK_BUNNY
+
+    private const val KEY_THEME_STYLE = "theme_style"
     private const val KEY_SIZE_SCALE = "size_scale"
     private const val KEY_OPACITY = "opacity"
     private const val KEY_DURATION_MS = "duration_ms"
@@ -43,6 +52,7 @@ object BunnyPrefs {
     private const val KEY_INVERT_X = "invert_x"
     private const val KEY_INVERT_Y = "invert_y"
     private const val KEY_IGNORED_UPDATE_VERSION = "ignored_update_version_code"
+    private const val KEY_WELCOME_SHOWN = "welcome_dialog_shown"
 
     interface StateObserver {
         fun onServiceStateChanged(running: Boolean, paused: Boolean, deviceInfo: String) {}
@@ -90,8 +100,9 @@ object BunnyPrefs {
     fun load(context: Context): EffectSettings {
         val sp = prefs(context)
         return EffectSettings(
-            sizeScale = sp.getFloat(KEY_SIZE_SCALE, 1.05f).coerceIn(0.6f, 1.8f),
-            opacity = sp.getFloat(KEY_OPACITY, 0.94f).coerceIn(0.3f, 1.0f),
+            themeStyle = sp.getString(KEY_THEME_STYLE, THEME_PURPLE_LUSI) ?: THEME_PURPLE_LUSI,
+            sizeScale = sp.getFloat(KEY_SIZE_SCALE, 1.12f).coerceIn(0.6f, 1.8f),
+            opacity = sp.getFloat(KEY_OPACITY, 0.95f).coerceIn(0.3f, 1.0f),
             durationMs = sp.getInt(KEY_DURATION_MS, 720).coerceIn(450, 1200),
             trailEnabled = sp.getBoolean(KEY_TRAIL_ENABLED, true),
             highContrastHalo = sp.getBoolean(KEY_HIGH_CONTRAST, true),
@@ -104,6 +115,7 @@ object BunnyPrefs {
 
     fun save(context: Context, settings: EffectSettings) {
         prefs(context).edit()
+            .putString(KEY_THEME_STYLE, settings.themeStyle)
             .putFloat(KEY_SIZE_SCALE, settings.sizeScale)
             .putFloat(KEY_OPACITY, settings.opacity)
             .putInt(KEY_DURATION_MS, settings.durationMs)
@@ -127,6 +139,16 @@ object BunnyPrefs {
 
     fun setIgnoredUpdateVersion(context: Context, versionCode: Int) {
         prefs(context).edit().putInt(KEY_IGNORED_UPDATE_VERSION, versionCode).apply()
+    }
+
+    /**
+     * 新用户首次打开应用欢迎弹窗状态（关闭后永久置 true，不再显示）
+     */
+    fun hasShownWelcome(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_WELCOME_SHOWN, false)
+
+    fun markWelcomeShown(context: Context) {
+        prefs(context).edit().putBoolean(KEY_WELCOME_SHOWN, true).apply()
     }
 
     private fun prefs(context: Context): SharedPreferences =
