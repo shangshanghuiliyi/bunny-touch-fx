@@ -1,15 +1,15 @@
 {
-    "versionCode":  2,
-    "versionName":  "1.1.0",
-    "title":  "💌 专属新版本更新提醒",
-    "changelog":  "赵露丝兔子点击特效更新",
+    "versionCode":  3,
+    "versionName":  "1.1.1",
+    "title":  "💌 紧急修复更新 v1.1.1",
+    "changelog":  "修复华为平板使用 M-Pencil 手写笔及手指点击桌面/应用/返回键无响应的问题，升级后即可流畅畅玩~",
     "forceUpdate":  false,
     "apkUrls":  [
-                    "https://gh-proxy.com/https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v1.1.0/bunny-touch-fx-v1.1.0.apk",
-                    "https://fastly.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.0/ota/bunny-touch-fx.apk",
-                    "https://testingcf.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.0/ota/bunny-touch-fx.apk",
-                    "https://gcore.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.0/ota/bunny-touch-fx.apk",
-                    "https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v1.1.0/bunny-touch-fx-v1.1.0.apk"
+                    "https://gh-proxy.com/https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v1.1.1/bunny-touch-fx-v1.1.1.apk",
+                    "https://fastly.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.1/ota/bunny-touch-fx.apk",
+                    "https://testingcf.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.1/ota/bunny-touch-fx.apk",
+                    "https://gcore.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v1.1.1/ota/bunny-touch-fx.apk",
+                    "https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v1.1.1/bunny-touch-fx-v1.1.1.apk"
                 ],
     "webFallbackUrl":  "",
     "webPasscode":  ""

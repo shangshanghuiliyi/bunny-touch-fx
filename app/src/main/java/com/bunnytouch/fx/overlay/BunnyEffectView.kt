@@ -427,6 +427,21 @@ class BunnyEffectView @JvmOverloads constructor(
         return node
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (!interactivePreview) return false
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (!interactivePreview) return false
+        return super.dispatchGenericMotionEvent(event)
+    }
+
+    override fun onHoverEvent(event: MotionEvent): Boolean {
+        if (!interactivePreview) return false
+        return super.onHoverEvent(event)
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!interactivePreview) return false

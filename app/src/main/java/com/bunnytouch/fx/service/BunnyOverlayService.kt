@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
+import android.hardware.input.InputManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -344,17 +345,29 @@ class BunnyOverlayService : Service(), BunnyPrefs.StateObserver {
             effectSettings = currentSettings
         }
 
+        val safeOverlayAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val maxAllowed = runCatching {
+                (getSystemService(Context.INPUT_SERVICE) as InputManager).maximumObscuringOpacityForTouch
+            }.getOrDefault(0.8f)
+            // 严格低于 Android 12 / HarmonyOS 4.x 防遮挡阈值 (默认 0.8f)，防止系统 InputDispatcher 拦截手指与 M-Pencil 点击
+            (maxAllowed - 0.02f).coerceIn(0.50f, 0.78f)
+        } else {
+            1.0f
+        }
+
         val layoutParams = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT
         ).apply {
+            alpha = safeOverlayAlpha
             gravity = Gravity.TOP or Gravity.START
             x = 0
             y = 0
