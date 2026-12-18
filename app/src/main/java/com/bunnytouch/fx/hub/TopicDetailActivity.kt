@@ -469,7 +469,7 @@ class TopicDetailActivity : AppCompatActivity() {
         box.removeAllViews()
         if (files.isEmpty()) {
             box.addView(TextView(this).apply {
-                text = "暂无留档文件，点右上角【+ 上传文件】支持 PDF / ZIP / APK / 文档 / 图片（≤50MB）"
+                text = "暂无留档文件，点右上角【+ 上传文件】支持 PDF / ZIP / APK / 文档 / 图片（≤200MB）"
                 textSize = 12.5f
                 setTextColor(ContextCompat.getColor(this@TopicDetailActivity, R.color.text_secondary))
                 setPadding(dp(2), dp(6), dp(2), dp(4))

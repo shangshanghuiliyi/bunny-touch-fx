@@ -33,7 +33,10 @@ object SupabaseHubClient {
     private const val SUPABASE_URL = "https://fytwbzrekkqccuuvjwsc.supabase.co"
     private const val PUBLISHABLE_KEY = "sb_publishable_RWWuNJ6_-I38oPIA9zxWPA_g8aXzqht"
     private const val STORAGE_BUCKET = "rosy-private-files"
-    const val MAX_UPLOAD_BYTES = 50L * 1024L * 1024L // 50 MB
+    const val MAX_UPLOAD_BYTES = 200L * 1024L * 1024L // 200 MB（>42MB 自动透明分片存储，下载无缝还原原文件）
+    private const val SINGLE_PART_LIMIT_BYTES = 42L * 1024L * 1024L
+    private const val CHUNK_SIZE_BYTES = 40L * 1024L * 1024L
+    private const val CHUNKED_PREFIX = "chunked:"
 
     private const val PREF_HUB = "rosy_hub_auth_prefs"
     private const val K_MEMBER = "member_key"
@@ -487,25 +490,88 @@ object SupabaseHubClient {
         onProgress: (Int) -> Unit
     ): TopicFile {
         if (fileSize > MAX_UPLOAD_BYTES) {
-            throw IllegalArgumentException("单个文件不能超过 50MB 哦（当前 ${formatFileSize(fileSize)}）")
+            throw IllegalArgumentException("单个文件不能超过 200MB 哦（当前 ${formatFileSize(fileSize)}）")
         }
         val session = ensureValidSession(context)
         val safeExt = fileName.substringAfterLast('.', "").lowercase()
             .replace(Regex("[^a-z0-9]"), "").take(10)
-        val objectKey = "files/$topicId/${UUID.randomUUID()}${if (safeExt.isNotEmpty()) ".$safeExt" else ""}"
+        val baseId = UUID.randomUUID().toString()
+        val finalStoragePath: String
 
-        // 流式上传至私有桶
-        uploadStreamToStorage(
-            session = session,
-            objectKey = objectKey,
-            contentType = mimeType.ifBlank { "application/octet-stream" },
-            expectedLength = fileSize,
-            openStream = {
-                context.contentResolver.openInputStream(uri)
-                    ?: throw IllegalStateException("无法读取选中的文件")
-            },
-            onProgress = onProgress
-        )
+        if (fileSize <= SINGLE_PART_LIMIT_BYTES) {
+            val objectKey = "files/$topicId/$baseId${if (safeExt.isNotEmpty()) ".$safeExt" else ""}"
+            uploadStreamToStorage(
+                session = session,
+                objectKey = objectKey,
+                contentType = mimeType.ifBlank { "application/octet-stream" },
+                expectedLength = fileSize,
+                openStream = {
+                    context.contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("无法读取选中的文件")
+                },
+                onProgress = onProgress
+            )
+            finalStoragePath = objectKey
+        } else {
+            // >42MB 大文件自动拆分为 40MB 分片上传（突破云端单文件 50MB 上限，下载端透明无感拼接还原）
+            val chunkKeys = JSONArray()
+            var uploadedBytes = 0L
+            var partIndex = 0
+            val tmpChunk = File(context.cacheDir, "hub_chunk_$baseId.tmp")
+            try {
+                (context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("无法读取选中的文件")).use { input ->
+                    val buf = ByteArray(32 * 1024)
+                    while (true) {
+                        var partBytes = 0L
+                        FileOutputStream(tmpChunk).use { out ->
+                            while (partBytes < CHUNK_SIZE_BYTES) {
+                                val toRead = minOf(buf.size.toLong(), CHUNK_SIZE_BYTES - partBytes).toInt()
+                                val n = input.read(buf, 0, toRead)
+                                if (n == -1) break
+                                out.write(buf, 0, n)
+                                partBytes += n
+                            }
+                            out.flush()
+                        }
+                        if (partBytes <= 0L) break
+                        val partKey = "files/$topicId/$baseId.part$partIndex"
+                        val baseUploaded = uploadedBytes
+                        uploadStreamToStorage(
+                            session = session,
+                            objectKey = partKey,
+                            contentType = "application/octet-stream",
+                            expectedLength = partBytes,
+                            openStream = { tmpChunk.inputStream() },
+                            onProgress = { partPct ->
+                                val approx = baseUploaded + (partBytes * partPct / 100L)
+                                val totalPct = ((approx * 100L) / fileSize.coerceAtLeast(1L)).toInt().coerceIn(0, 99)
+                                onProgress(totalPct)
+                            }
+                        )
+                        chunkKeys.put(partKey)
+                        uploadedBytes += partBytes
+                        partIndex++
+                    }
+                }
+            } finally {
+                runCatching { tmpChunk.delete() }
+            }
+            val manifestKey = "files/$topicId/$baseId.manifest.json"
+            val manifestJson = JSONObject()
+                .put("chunks", chunkKeys)
+                .put("totalSize", uploadedBytes)
+                .put("fileName", fileName)
+                .toString()
+            uploadBytesToStorage(
+                session = session,
+                objectKey = manifestKey,
+                contentType = "application/json",
+                bytes = manifestJson.toByteArray(Charsets.UTF_8)
+            )
+            onProgress(100)
+            finalStoragePath = "$CHUNKED_PREFIX$manifestKey"
+        }
 
         val metaBody = JSONObject()
             .put("topic_id", topicId)
@@ -513,7 +579,7 @@ object SupabaseHubClient {
             .put("file_size", fileSize)
             .put("mime_type", mimeType.ifBlank { "application/octet-stream" })
             .put("purpose_note", purposeNote.trim())
-            .put("storage_path", objectKey)
+            .put("storage_path", finalStoragePath)
             .put("uploaded_by", session.memberKey)
             .put("author_uid", session.userId)
             .toString()
@@ -555,39 +621,90 @@ object SupabaseHubClient {
         val dest = File(dir, safeName)
         val temp = File(dir, "$safeName.part")
 
-        val url = URL("$SUPABASE_URL/storage/v1/object/authenticated/$STORAGE_BUCKET/${encodeStoragePath(topicFile.storagePath)}")
-        val conn = (url.openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 15000
-            readTimeout = 60000
-            setRequestProperty("apikey", PUBLISHABLE_KEY)
-            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
-        }
         try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                throw RuntimeException("下载失败 (HTTP $code)")
-            }
-            val total = conn.contentLengthLong.let { if (it > 0) it else topicFile.fileSize }
-            BufferedInputStream(conn.inputStream).use { input ->
+            if (topicFile.storagePath.startsWith(CHUNKED_PREFIX)) {
+                val manifestKey = topicFile.storagePath.removePrefix(CHUNKED_PREFIX)
+                val manifestText = downloadStorageBytes(session, manifestKey).toString(Charsets.UTF_8)
+                val manifest = JSONObject(manifestText)
+                val chunks = manifest.getJSONArray("chunks")
+                val total = manifest.optLong("totalSize", topicFile.fileSize).coerceAtLeast(1L)
+                var readTotal = 0L
+                var lastPct = -1
+
                 FileOutputStream(temp).use { output ->
-                    val buf = ByteArray(16 * 1024)
-                    var readTotal = 0L
-                    var lastPct = -1
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n == -1) break
-                        output.write(buf, 0, n)
-                        readTotal += n
-                        if (total > 0) {
-                            val pct = ((readTotal * 100L) / total).toInt().coerceIn(0, 100)
-                            if (pct != lastPct) {
-                                lastPct = pct
-                                onProgress(pct)
+                    for (i in 0 until chunks.length()) {
+                        val partKey = chunks.getString(i)
+                        val url = URL("$SUPABASE_URL/storage/v1/object/authenticated/$STORAGE_BUCKET/${encodeStoragePath(partKey)}")
+                        val conn = (url.openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 15000
+                            readTimeout = 90000
+                            setRequestProperty("apikey", PUBLISHABLE_KEY)
+                            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+                        }
+                        try {
+                            val code = conn.responseCode
+                            if (code !in 200..299) {
+                                throw RuntimeException("分片 ${i + 1} 下载失败 (HTTP $code)")
                             }
+                            BufferedInputStream(conn.inputStream).use { input ->
+                                val buf = ByteArray(32 * 1024)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n == -1) break
+                                    output.write(buf, 0, n)
+                                    readTotal += n
+                                    val pct = ((readTotal * 100L) / total).toInt().coerceIn(0, 100)
+                                    if (pct != lastPct) {
+                                        lastPct = pct
+                                        onProgress(pct)
+                                    }
+                                }
+                            }
+                        } finally {
+                            runCatching { conn.disconnect() }
                         }
                     }
                     output.flush()
+                }
+            } else {
+                val url = URL("$SUPABASE_URL/storage/v1/object/authenticated/$STORAGE_BUCKET/${encodeStoragePath(topicFile.storagePath)}")
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 15000
+                    readTimeout = 60000
+                    setRequestProperty("apikey", PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+                }
+                try {
+                    val code = conn.responseCode
+                    if (code !in 200..299) {
+                        throw RuntimeException("下载失败 (HTTP $code)")
+                    }
+                    val total = conn.contentLengthLong.let { if (it > 0) it else topicFile.fileSize }
+                    BufferedInputStream(conn.inputStream).use { input ->
+                        FileOutputStream(temp).use { output ->
+                            val buf = ByteArray(16 * 1024)
+                            var readTotal = 0L
+                            var lastPct = -1
+                            while (true) {
+                                val n = input.read(buf)
+                                if (n == -1) break
+                                output.write(buf, 0, n)
+                                readTotal += n
+                                if (total > 0) {
+                                    val pct = ((readTotal * 100L) / total).toInt().coerceIn(0, 100)
+                                    if (pct != lastPct) {
+                                        lastPct = pct
+                                        onProgress(pct)
+                                    }
+                                }
+                            }
+                            output.flush()
+                        }
+                    }
+                } finally {
+                    runCatching { conn.disconnect() }
                 }
             }
             if (dest.exists()) dest.delete()
@@ -596,7 +713,6 @@ object SupabaseHubClient {
             return dest
         } finally {
             runCatching { temp.delete() }
-            runCatching { conn.disconnect() }
         }
     }
 
@@ -609,9 +725,39 @@ object SupabaseHubClient {
 
     fun deleteFile(context: Context, topicFile: TopicFile) {
         val session = ensureValidSession(context)
-        runCatching { deleteStorageObject(session, topicFile.storagePath) }
+        if (topicFile.storagePath.startsWith(CHUNKED_PREFIX)) {
+            val manifestKey = topicFile.storagePath.removePrefix(CHUNKED_PREFIX)
+            runCatching {
+                val manifest = JSONObject(downloadStorageBytes(session, manifestKey).toString(Charsets.UTF_8))
+                val chunks = manifest.getJSONArray("chunks")
+                for (i in 0 until chunks.length()) {
+                    runCatching { deleteStorageObject(session, chunks.getString(i)) }
+                }
+            }
+            runCatching { deleteStorageObject(session, manifestKey) }
+        } else {
+            runCatching { deleteStorageObject(session, topicFile.storagePath) }
+        }
         restDelete(session, "topic_files?id=eq.${topicFile.id}")
         getDownloadedLocalFileIfExists(context, topicFile)?.delete()
+    }
+
+    private fun downloadStorageBytes(session: HubSession, objectKey: String): ByteArray {
+        val url = URL("$SUPABASE_URL/storage/v1/object/authenticated/$STORAGE_BUCKET/${encodeStoragePath(objectKey)}")
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15000
+            readTimeout = 30000
+            setRequestProperty("apikey", PUBLISHABLE_KEY)
+            setRequestProperty("Authorization", "Bearer ${session.accessToken}")
+        }
+        return try {
+            val code = conn.responseCode
+            if (code !in 200..299) throw RuntimeException("读取云端清单失败 (HTTP $code)")
+            conn.inputStream.use { it.readBytes() }
+        } finally {
+            runCatching { conn.disconnect() }
+        }
     }
 
     // ==================== 评论、提需求与 1~4 张问题截图 ====================
