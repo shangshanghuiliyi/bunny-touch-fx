@@ -5,17 +5,26 @@ import android.app.Dialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -24,18 +33,24 @@ import com.bunnytouch.fx.R
 import com.bunnytouch.fx.config.BunnyPrefs
 import com.bunnytouch.fx.config.EffectSettings
 import com.bunnytouch.fx.databinding.ActivityMainBinding
+import com.bunnytouch.fx.hub.HubDialogs
+import com.bunnytouch.fx.hub.HubSession
+import com.bunnytouch.fx.hub.SupabaseHubClient
+import com.bunnytouch.fx.hub.TopicDetailActivity
+import com.bunnytouch.fx.hub.TopicItem
 import com.bunnytouch.fx.service.BunnyOverlayService
 import com.bunnytouch.fx.update.UpdateManager
+import com.google.android.material.card.MaterialCardView
 import rikka.shizuku.Shizuku
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 /**
- * 粉色系主界面：
- * 1. 悬浮窗权限 & Shizuku 运行状态实时卡片与一键跳转授权；
- * 2. 中央大开关 + 运行时一键“打字防窥暂停”按钮；
- * 3. 免权限多指点击 & 滑动测试区（打开 App 即可立即体验粉色小兔子动画）；
- * 4. 大小、透明度、动画时长滑块及拖尾/高对比外圈实时调节；
- * 5. 华为平板 2 步点击自动校准与手动轴向微调开关。
+ * 冰南&RosyClick 主界面：
+ * - 自适应双栏导航：平板横屏自动切换为左侧手账侧边栏，手机竖屏自动使用顶部手账胶囊导航；
+ * - Tab 1【💜 点击特效】：悬浮窗/Shizuku 权限卡、大开关、防窥暂停、主题切换、免权限预览、参数调节与平板校准；
+ * - Tab 2【📁 专属文件盒】：双人私有云 Topic 留档空间（MD 说明书阅读、50MB 文件/APK 直装、问题截图与评论）；
+ * - 全局【🔔 小铃铛】：对方账号有任何新动态时实时显示未读红点数字，点击直达对应 Topic/说明书。
  */
 class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
@@ -43,14 +58,29 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         private const val REQUEST_CODE_SHIZUKU = 1001
         private const val REQUEST_CODE_NOTIFICATIONS = 1002
         private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
+
+        private const val TAB_EFFECTS = 0
+        private const val TAB_HUB = 1
+
+        private const val FILTER_ALL = "all"
+        private const val FILTER_ACTIVE = "active"
+        private const val FILTER_ARCHIVED = "archived"
     }
 
     private lateinit var binding: ActivityMainBinding
+    private val hubIoPool = Executors.newCachedThreadPool()
+
     private var currentSettings: EffectSettings = EffectSettings()
     private var suppressUiEvents = false
     private var shouldCheckUpdateOnOpen = true
     private var jumpingToPermissionScreen = false
     private var isWelcomeDialogShowing = false
+
+    private var activeTab: Int = TAB_EFFECTS
+    private var activeFilter: String = FILTER_ALL
+    private var searchQuery: String = ""
+    private var cachedTopics: List<TopicItem> = emptyList()
+    private var isLoadingTopics: Boolean = false
 
     private val shizukuPermissionListener =
         Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
@@ -58,7 +88,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
                 runOnUiThread {
                     refreshPermissionCards()
                     if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                        Toast.makeText(this, "Shizuku 授权成功！可以开启小兔子特效啦 🐰", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, "Shizuku 授权成功！可以开启特效啦 💜", Toast.LENGTH_SHORT).show()
                     } else {
                         Toast.makeText(this, "未授予 Shizuku 权限，请在弹窗中点击允许", Toast.LENGTH_SHORT).show()
                     }
@@ -88,11 +118,23 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
         setupPreviewArea()
         setupButtons()
+        setupHubNavigationAndControls()
         setupControlsFromSettings(currentSettings)
         bindSettingControlListeners()
         requestNotificationPermissionIfNeeded()
 
-        binding.tvHeaderSubtitle.text = "v${BuildConfig.VERSION_NAME} · 华为平板 HarmonyOS 4.x 专版"
+        val subtitle = "v${BuildConfig.VERSION_NAME} · 华为平板 HarmonyOS 4.x 专版"
+        binding.tvHeaderSubtitle.text = subtitle
+        binding.tvSideSubtitle.text = "v${BuildConfig.VERSION_NAME} · 双人专属版"
+
+        applyAdaptiveLayout()
+        renderIdentityUi()
+        switchToTab(TAB_EFFECTS, promptLoginIfNeeded = false)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyAdaptiveLayout()
     }
 
     override fun onStart() {
@@ -106,6 +148,539 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         }
         jumpingToPermissionScreen = false
     }
+
+    override fun onResume() {
+        super.onResume()
+        refreshPermissionCards()
+        renderRunningState(
+            running = BunnyPrefs.isServiceRunning,
+            paused = BunnyPrefs.isPrivacyPaused,
+            deviceInfo = BunnyPrefs.detectedDeviceSummary
+        )
+        renderIdentityUi()
+
+        // 只要已登录专属文件盒，每次回到前台自动同步 🔔 小铃铛未读红点数字
+        if (SupabaseHubClient.getSavedSession(this) != null) {
+            refreshUnreadBellCount()
+            if (activeTab == TAB_HUB) {
+                loadTopicsFromCloud(silent = cachedTopics.isNotEmpty())
+            }
+        }
+
+        // 若用户刚从“允许安装未知应用”开关返回，自动继续安装已下载好的 APK
+        val pendingApk = UpdateManager.pendingInstallApkFile
+        if (pendingApk != null && pendingApk.exists()) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
+                UpdateManager.installApk(this, pendingApk)
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!jumpingToPermissionScreen && !isChangingConfigurations) {
+            shouldCheckUpdateOnOpen = true
+        }
+    }
+
+    override fun onDestroy() {
+        BunnyPrefs.removeObserver(this)
+        runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
+        runCatching { Shizuku.removeBinderReceivedListener(shizukuBinderReceivedListener) }
+        runCatching { Shizuku.removeBinderDeadListener(shizukuBinderDeadListener) }
+        super.onDestroy()
+    }
+
+    // ==================== 自适应平板侧边栏 & 顶部导航 ====================
+
+    private fun applyAdaptiveLayout() {
+        val isWideTablet = resources.configuration.screenWidthDp >= 680
+        binding.layoutLeftSidebar.visibility = if (isWideTablet) View.VISIBLE else View.GONE
+        binding.dividerSidebar.visibility = if (isWideTablet) View.VISIBLE else View.GONE
+        binding.layoutTopNavBar.visibility = if (isWideTablet) View.GONE else View.VISIBLE
+    }
+
+    private fun setupHubNavigationAndControls() {
+        // 顶部胶囊 & 侧边栏切换 Tab
+        binding.btnTabEffects.setOnClickListener { switchToTab(TAB_EFFECTS) }
+        binding.btnSideEffects.setOnClickListener { switchToTab(TAB_EFFECTS) }
+        binding.btnTabHub.setOnClickListener { switchToTab(TAB_HUB, promptLoginIfNeeded = true) }
+        binding.btnSideHub.setOnClickListener { switchToTab(TAB_HUB, promptLoginIfNeeded = true) }
+
+        // 🔔 小铃铛消息提醒入口
+        val openBellAction = View.OnClickListener {
+            val session = SupabaseHubClient.getSavedSession(this)
+            if (session == null) {
+                HubDialogs.showHubLoginDialog(this, allowCancel = true) {
+                    renderIdentityUi()
+                    refreshUnreadBellCount()
+                    openNotificationsInbox()
+                }
+            } else {
+                openNotificationsInbox()
+            }
+        }
+        binding.btnTopBell.setOnClickListener(openBellAction)
+        binding.cardSideBell.setOnClickListener(openBellAction)
+
+        // 当前身份卡 / 切换账号
+        val identityAction = View.OnClickListener { showIdentityManageDialog() }
+        binding.btnTopIdentity.setOnClickListener(identityAction)
+        binding.cardSideIdentity.setOnClickListener(identityAction)
+
+        // 侧边栏检查更新
+        binding.btnSideCheckUpdate.setOnClickListener {
+            UpdateManager.checkForUpdateInActivity(this, manualTrigger = true)
+        }
+
+        // 文件盒顶部操作：刷新 / 新建 Topic
+        binding.btnRefreshTopics.setOnClickListener {
+            ensureLoggedInThen {
+                loadTopicsFromCloud(silent = false)
+                refreshUnreadBellCount()
+            }
+        }
+        binding.btnNewTopic.setOnClickListener {
+            ensureLoggedInThen { showCreateTopicDialog() }
+        }
+
+        // 状态筛选胶囊
+        binding.btnFilterAll.setOnClickListener { selectTopicFilter(FILTER_ALL) }
+        binding.btnFilterActive.setOnClickListener { selectTopicFilter(FILTER_ACTIVE) }
+        binding.btnFilterArchived.setOnClickListener { selectTopicFilter(FILTER_ARCHIVED) }
+
+        // 全局实时搜索
+        binding.etTopicSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                renderTopicList()
+            }
+        })
+    }
+
+    private fun switchToTab(tab: Int, promptLoginIfNeeded: Boolean = false) {
+        activeTab = tab
+        val isEffects = tab == TAB_EFFECTS
+        binding.rootScrollView.visibility = if (isEffects) View.VISIBLE else View.GONE
+        binding.containerHubPage.visibility = if (isEffects) View.GONE else View.VISIBLE
+
+        val purplePrimary = ContextCompat.getColor(this, R.color.purple_primary)
+        val textSecondary = ContextCompat.getColor(this, R.color.text_secondary)
+        val textPrimary = ContextCompat.getColor(this, R.color.text_primary)
+        val white = ContextCompat.getColor(this, R.color.white)
+
+        // 同步手机顶部胶囊高亮
+        binding.btnTabEffects.backgroundTintList = ColorStateList.valueOf(if (isEffects) purplePrimary else Color.TRANSPARENT)
+        binding.btnTabEffects.setTextColor(if (isEffects) white else textSecondary)
+        binding.btnTabHub.backgroundTintList = ColorStateList.valueOf(if (!isEffects) purplePrimary else Color.TRANSPARENT)
+        binding.btnTabHub.setTextColor(if (!isEffects) white else textSecondary)
+
+        // 同步平板侧边栏高亮
+        binding.btnSideEffects.backgroundTintList = ColorStateList.valueOf(if (isEffects) purplePrimary else Color.TRANSPARENT)
+        binding.btnSideEffects.setTextColor(if (isEffects) white else textPrimary)
+        binding.btnSideHub.backgroundTintList = ColorStateList.valueOf(if (!isEffects) purplePrimary else Color.TRANSPARENT)
+        binding.btnSideHub.setTextColor(if (!isEffects) white else textPrimary)
+
+        if (!isEffects) {
+            val session = SupabaseHubClient.getSavedSession(this)
+            if (session == null) {
+                binding.containerTopicList.removeAllViews()
+                binding.tvHubStatusHint.visibility = View.VISIBLE
+                binding.tvHubStatusHint.text = "点击右上角头像或下方按钮登录后，即可进入工单历史记录 💜"
+                if (promptLoginIfNeeded) {
+                    HubDialogs.showHubLoginDialog(this, allowCancel = true) {
+                        renderIdentityUi()
+                        loadTopicsFromCloud(silent = false)
+                        refreshUnreadBellCount()
+                    }
+                }
+            } else {
+                loadTopicsFromCloud(silent = cachedTopics.isNotEmpty())
+                refreshUnreadBellCount()
+            }
+        }
+    }
+
+    private fun ensureLoggedInThen(action: (HubSession) -> Unit) {
+        val session = SupabaseHubClient.getSavedSession(this)
+        if (session != null) {
+            action(session)
+        } else {
+            HubDialogs.showHubLoginDialog(this, allowCancel = true) { logged ->
+                renderIdentityUi()
+                refreshUnreadBellCount()
+                action(logged)
+            }
+        }
+    }
+
+    private fun renderIdentityUi() {
+        val session = SupabaseHubClient.getSavedSession(this)
+        if (session == null) {
+            binding.ivTopAvatar.setImageResource(R.drawable.ic_launcher_rosy)
+            binding.tvTopUserName.text = "登录"
+            binding.ivSideAvatar.setImageResource(R.drawable.ic_launcher_rosy)
+            binding.tvSideUserName.text = "未登录工单区"
+            binding.tvSideUserHint.text = "点此选身份输入暗号"
+            updateBellBadges(0)
+        } else {
+            val avatarRes = HubDialogs.avatarResOf(session.memberKey)
+            binding.ivTopAvatar.setImageResource(avatarRes)
+            binding.tvTopUserName.text = if (session.memberKey == HubSession.MEMBER_BINGNAN) "冰南" else "zzy"
+            binding.ivSideAvatar.setImageResource(avatarRes)
+            binding.tvSideUserName.text = session.displayName
+            binding.tvSideUserHint.text = "工单区已在线 · 点此切换"
+        }
+    }
+
+    private fun showIdentityManageDialog() {
+        val session = SupabaseHubClient.getSavedSession(this)
+        if (session == null) {
+            HubDialogs.showHubLoginDialog(this, allowCancel = true) {
+                renderIdentityUi()
+                refreshUnreadBellCount()
+                if (activeTab == TAB_HUB) loadTopicsFromCloud(silent = false)
+            }
+            return
+        }
+
+        val otherName = HubSession.displayNameOf(session.otherMemberKey)
+        AlertDialog.Builder(this)
+            .setTitle("当前身份：${session.displayName}")
+            .setMessage("你当前正以【${session.displayName}】身份登录工单历史记录。\n\n• 你发出的新工单、MD 说明书、文件和截图，会自动提醒【$otherName】的小铃铛 🔔。\n• 每人只能删除自己发布的内容，安全防误删。")
+            .setPositiveButton("切换账号身份") { _, _ ->
+                HubDialogs.showHubLoginDialog(this, allowCancel = true) {
+                    cachedTopics = emptyList()
+                    renderIdentityUi()
+                    refreshUnreadBellCount()
+                    if (activeTab == TAB_HUB) loadTopicsFromCloud(silent = false)
+                }
+            }
+            .setNegativeButton("关闭", null)
+            .setNeutralButton("退出登录") { _, _ ->
+                SupabaseHubClient.clearSession(this)
+                cachedTopics = emptyList()
+                renderIdentityUi()
+                if (activeTab == TAB_HUB) {
+                    binding.containerTopicList.removeAllViews()
+                    binding.tvHubStatusHint.visibility = View.VISIBLE
+                    binding.tvHubStatusHint.text = "已退出工单历史记录登录，点击头像可重新登录 💜"
+                }
+                Toast.makeText(this, "已退出工单历史记录", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun refreshUnreadBellCount() {
+        if (SupabaseHubClient.getSavedSession(this) == null) {
+            updateBellBadges(0)
+            return
+        }
+        hubIoPool.execute {
+            val count = SupabaseHubClient.getUnreadCount(this)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    updateBellBadges(count)
+                }
+            }
+        }
+    }
+
+    private fun updateBellBadges(unreadCount: Int) {
+        val label = if (unreadCount > 99) "99+" else unreadCount.toString()
+        val vis = if (unreadCount > 0) View.VISIBLE else View.GONE
+        binding.tvTopUnreadBadge.text = label
+        binding.tvTopUnreadBadge.visibility = vis
+        binding.tvSidebarUnreadBadge.text = label
+        binding.tvSidebarUnreadBadge.visibility = vis
+    }
+
+    private fun openNotificationsInbox() {
+        HubDialogs.showNotificationsInboxDialog(
+            activity = this,
+            onOpenTopicOrGuide = { topicId, guideId ->
+                openTopicDetail(topicId, guideId)
+            },
+            onUnreadCountUpdated = { unread ->
+                updateBellBadges(unread)
+            }
+        )
+    }
+
+    private fun openTopicDetail(topicId: String, openGuideId: String? = null) {
+        val intent = Intent(this, TopicDetailActivity::class.java).apply {
+            putExtra(TopicDetailActivity.EXTRA_TOPIC_ID, topicId)
+            if (!openGuideId.isNullOrBlank()) {
+                putExtra(TopicDetailActivity.EXTRA_OPEN_GUIDE_ID, openGuideId)
+            }
+        }
+        startActivity(intent)
+    }
+
+    // ==================== Topic 列表加载、筛选与新建 ====================
+
+    private fun selectTopicFilter(filter: String) {
+        activeFilter = filter
+        val purplePrimary = ContextCompat.getColor(this, R.color.purple_primary)
+        val textSecondary = ContextCompat.getColor(this, R.color.text_secondary)
+        val white = ContextCompat.getColor(this, R.color.white)
+
+        val pairs = listOf(
+            binding.btnFilterAll to FILTER_ALL,
+            binding.btnFilterActive to FILTER_ACTIVE,
+            binding.btnFilterArchived to FILTER_ARCHIVED
+        )
+        for ((btn, key) in pairs) {
+            val selected = key == filter
+            btn.backgroundTintList = ColorStateList.valueOf(if (selected) purplePrimary else Color.TRANSPARENT)
+            btn.setTextColor(if (selected) white else textSecondary)
+        }
+        renderTopicList()
+    }
+
+    private fun loadTopicsFromCloud(silent: Boolean = false) {
+        if (isLoadingTopics) return
+        isLoadingTopics = true
+        if (!silent) {
+            binding.tvHubStatusHint.visibility = View.VISIBLE
+            binding.tvHubStatusHint.text = "正在从云端同步工单历史记录..."
+        }
+        hubIoPool.execute {
+            try {
+                val topics = SupabaseHubClient.listTopicsWithStats(this)
+                runOnUiThread {
+                    isLoadingTopics = false
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    cachedTopics = topics
+                    renderTopicList()
+                }
+            } catch (e: Throwable) {
+                runOnUiThread {
+                    isLoadingTopics = false
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (cachedTopics.isEmpty()) {
+                        binding.tvHubStatusHint.visibility = View.VISIBLE
+                        binding.tvHubStatusHint.text = "同步失败：${e.message}\n请检查网络后点上方【刷新】重试"
+                    } else {
+                        Toast.makeText(this, "同步失败：${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun renderTopicList() {
+        val container = binding.containerTopicList
+        container.removeAllViews()
+
+        val q = searchQuery.lowercase()
+        val filtered = cachedTopics.filter { t ->
+            val matchStatus = when (activeFilter) {
+                FILTER_ACTIVE -> !t.isArchived
+                FILTER_ARCHIVED -> t.isArchived
+                else -> true
+            }
+            val matchQuery = q.isBlank() ||
+                t.title.lowercase().contains(q) ||
+                t.description.lowercase().contains(q) ||
+                t.searchableExtras.lowercase().contains(q)
+            matchStatus && matchQuery
+        }
+
+        if (filtered.isEmpty()) {
+            binding.tvHubStatusHint.visibility = View.VISIBLE
+            binding.tvHubStatusHint.text = if (cachedTopics.isEmpty()) {
+                "还没有创建任何工单哦~\n点击右上角【+ 新建工单】开始留档第一个文档或教程吧 💜"
+            } else {
+                "当前筛选或搜索条件下没有找到匹配的工单 🔎"
+            }
+            return
+        }
+
+        binding.tvHubStatusHint.visibility = View.GONE
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        for (topic in filtered) {
+            val card = MaterialCardView(this).apply {
+                radius = dp(20).toFloat()
+                cardElevation = 0f
+                setCardBackgroundColor(Color.WHITE)
+                strokeColor = ContextCompat.getColor(
+                    this@MainActivity,
+                    if (topic.hasUnread) R.color.purple_primary else R.color.purple_card_stroke
+                )
+                strokeWidth = dp(if (topic.hasUnread) 2 else 1)
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+                setOnClickListener { openTopicDetail(topic.id) }
+            }
+
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(15), dp(13), dp(15), dp(13))
+            }
+            card.addView(box)
+
+            // 顶部标签行：置顶 / 进行中或已留档 / 未读红点 + 创建人头像与时间
+            val topRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val badgesWrap = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            if (topic.isPinned) {
+                badgesWrap.addView(buildTagPill("📌 置顶", "#F3E8FF", "#7E22CE"))
+            }
+            if (topic.isArchived) {
+                badgesWrap.addView(buildTagPill("📦 已留档", "#EFEAF5", "#6F567A"))
+            } else {
+                badgesWrap.addView(buildTagPill("✨ 进行中", "#E7F9EF", "#1F8A54"))
+            }
+            if (topic.hasUnread) {
+                badgesWrap.addView(buildTagPill("● 有新动态", "#FFE8EE", "#E11D48"))
+            }
+            topRow.addView(badgesWrap)
+
+            val avatar = ImageView(this).apply {
+                setImageResource(HubDialogs.avatarResOf(topic.createdBy))
+                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                    marginEnd = dp(5)
+                }
+            }
+            topRow.addView(avatar)
+
+            topRow.addView(TextView(this).apply {
+                text = "${HubSession.displayNameOf(topic.createdBy)} · ${SupabaseHubClient.formatFriendlyTime(topic.updatedAt)}"
+                textSize = 11f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+            })
+            box.addView(topRow)
+
+            // Topic 标题
+            box.addView(TextView(this).apply {
+                text = topic.title
+                textSize = 16f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_primary))
+                setPadding(0, dp(7), 0, dp(3))
+            })
+
+            // Topic 简介
+            if (topic.description.isNotBlank()) {
+                box.addView(TextView(this).apply {
+                    text = topic.description
+                    textSize = 13f
+                    maxLines = 2
+                    setTextColor(ContextCompat.getColor(this@MainActivity, R.color.text_secondary))
+                })
+            }
+
+            // 底部统计条
+            val bottomRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(9), 0, 0)
+            }
+            bottomRow.addView(TextView(this).apply {
+                text = "📘 ${topic.guideCount} 份说明   ·   📎 ${topic.fileCount} 个文件   ·   💬 ${topic.commentCount} 条互动"
+                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.purple_primary_dark))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            bottomRow.addView(TextView(this).apply {
+                text = "进入 ›"
+                textSize = 12.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@MainActivity, R.color.purple_primary))
+            })
+            box.addView(bottomRow)
+
+            container.addView(card)
+        }
+    }
+
+    private fun buildTagPill(textStr: String, bgHex: String, textHex: String): TextView {
+        val d = resources.displayMetrics.density
+        return TextView(this).apply {
+            text = textStr
+            textSize = 10.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Color.parseColor(textHex))
+            setPadding((7 * d).toInt(), (2 * d).toInt(), (7 * d).toInt(), (2 * d).toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor(bgHex))
+                cornerRadius = 99f * d
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { marginEnd = (5 * d).toInt() }
+        }
+    }
+
+    private fun showCreateTopicDialog() {
+        val d = resources.displayMetrics.density
+        val wrap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * d).toInt(), (12 * d).toInt(), (20 * d).toInt(), (4 * d).toInt())
+        }
+        val etTitle = EditText(this).apply {
+            hint = "工单标题（例如：华为平板激活教程与工具）"
+            textSize = 14.5f
+        }
+        val etDesc = EditText(this).apply {
+            hint = "工单简介（说明这里放什么文件或需求，可留空）"
+            minLines = 3
+            gravity = Gravity.TOP or Gravity.START
+            textSize = 13.5f
+        }
+        wrap.addView(etTitle)
+        wrap.addView(etDesc)
+
+        AlertDialog.Builder(this)
+            .setTitle("🐰 新建工单")
+            .setView(wrap)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("立即创建") { _, _ ->
+                val title = etTitle.text?.toString()?.trim().orEmpty()
+                val desc = etDesc.text?.toString()?.trim().orEmpty()
+                if (title.isBlank()) {
+                    Toast.makeText(this, "请先给工单起个名字哦~", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                Toast.makeText(this, "正在创建并通知对方...", Toast.LENGTH_SHORT).show()
+                hubIoPool.execute {
+                    try {
+                        val created = SupabaseHubClient.createTopic(this, title, desc)
+                        runOnUiThread {
+                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            Toast.makeText(this, "已创建《${created.title}》💜", Toast.LENGTH_SHORT).show()
+                            loadTopicsFromCloud(silent = true)
+                            openTopicDetail(created.id)
+                        }
+                    } catch (e: Throwable) {
+                        runOnUiThread {
+                            Toast.makeText(this, "创建失败：${e.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .show()
+    }
+
+    // ==================== 首次欢迎弹窗 ====================
 
     private fun showFirstTimeWelcomeDialog() {
         if (isWelcomeDialogShowing || isFinishing || isDestroyed) return
@@ -143,38 +718,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         dialog.show()
     }
 
-    override fun onStop() {
-        super.onStop()
-        // 退到后台后重新置位，确保点“关闭”后下次再次打开应用依然会弹出提醒（点“关闭且不再提示”则由版本号过滤）
-        if (!jumpingToPermissionScreen && !isChangingConfigurations) {
-            shouldCheckUpdateOnOpen = true
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
-        refreshPermissionCards()
-        renderRunningState(
-            running = BunnyPrefs.isServiceRunning,
-            paused = BunnyPrefs.isPrivacyPaused,
-            deviceInfo = BunnyPrefs.detectedDeviceSummary
-        )
-        // 若用户刚从“允许安装未知应用”开关返回，自动继续安装已下载好的更新包
-        val pendingApk = UpdateManager.pendingInstallApkFile
-        if (pendingApk != null && pendingApk.exists()) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || packageManager.canRequestPackageInstalls()) {
-                UpdateManager.installApk(this, pendingApk)
-            }
-        }
-    }
-
-    override fun onDestroy() {
-        BunnyPrefs.removeObserver(this)
-        runCatching { Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener) }
-        runCatching { Shizuku.removeBinderReceivedListener(shizukuBinderReceivedListener) }
-        runCatching { Shizuku.removeBinderDeadListener(shizukuBinderDeadListener) }
-        super.onDestroy()
-    }
+    // ==================== 点击特效模块（保持完整功能） ====================
 
     private fun setupPreviewArea() {
         binding.previewEffectView.apply {
@@ -190,12 +734,10 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun setupButtons() {
-        // 0. 顶部手动检查远程更新按钮
         binding.btnCheckUpdate.setOnClickListener {
             UpdateManager.checkForUpdateInActivity(this, manualTrigger = true)
         }
 
-        // 0b. 主题一键切换按钮（双款露思盲盒交替 / 双丸子Wink / 紫兔帽ROSY / 粉色小兔子）
         fun selectTheme(style: String) {
             val updated = currentSettings.copy(themeStyle = style)
             saveAndSyncSettings(updated)
@@ -210,17 +752,9 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         binding.btnThemeLusiHood.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_HOOD) }
         binding.btnThemePinkBunny.setOnClickListener { selectTheme(BunnyPrefs.THEME_PINK_BUNNY) }
 
-        // 1. 悬浮窗权限跳转按钮
-        binding.btnGrantOverlay.setOnClickListener {
-            openOverlayPermissionSettings()
-        }
+        binding.btnGrantOverlay.setOnClickListener { openOverlayPermissionSettings() }
+        binding.btnGrantShizuku.setOnClickListener { handleShizukuActionClick() }
 
-        // 2. Shizuku 授权或打开 Shizuku 应用按钮
-        binding.btnGrantShizuku.setOnClickListener {
-            handleShizukuActionClick()
-        }
-
-        // 3. 中央开启/关闭大按钮
         binding.btnToggleMaster.setOnClickListener {
             if (BunnyPrefs.isServiceRunning) {
                 BunnyOverlayService.stop(this)
@@ -229,19 +763,17 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             }
         }
 
-        // 4. 快捷防窥暂停/恢复按钮
         binding.btnQuickPause.setOnClickListener {
             if (BunnyPrefs.isServiceRunning) {
                 BunnyOverlayService.togglePause(this)
             }
         }
 
-        // 5. 华为平板 2 步傻瓜式自动校准
         binding.btnAutoCalibrate.setOnClickListener {
             if (!BunnyPrefs.isServiceRunning) {
                 Toast.makeText(
                     this,
-                    "请先点击上方【开启小兔子特效】，再进行 2 步点击自动校准哦 🎯",
+                    "请先点击上方【开启特效】，再进行 2 步点击自动校准哦 🎯",
                     Toast.LENGTH_LONG
                 ).show()
                 return@setOnClickListener
@@ -252,7 +784,6 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             }.show()
         }
 
-        // 6. 重置坐标校准参数为默认
         binding.btnResetCalibration.setOnClickListener {
             val reset = currentSettings.copy(
                 autoAlignAspect = true,
@@ -292,9 +823,6 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         }
     }
 
-    /**
-     * 根据当前选中的特效主题，动态切换全局紫色（可露丽香芋紫）与粉色（马卡龙粉）界面视觉风格
-     */
     private fun applyThemePalette(themeStyle: String) {
         val isPurple = BunnyPrefs.isPurpleTheme(themeStyle)
         val primaryColor = ContextCompat.getColor(
@@ -317,6 +845,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val white = ContextCompat.getColor(this, R.color.white)
 
         window.statusBarColor = pageBg
+        binding.rootMainContainer.setBackgroundColor(pageBg)
         binding.rootScrollView.setBackgroundColor(pageBg)
 
         val themeButtons = listOf(
@@ -426,7 +955,6 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun refreshPermissionCards() {
-        // 1. 悬浮窗状态
         val overlayGranted = Settings.canDrawOverlays(this)
         if (overlayGranted) {
             binding.tvOverlayStatus.text = "已授权 · 支持全屏透明零触摸拦截覆盖"
@@ -435,14 +963,13 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             binding.btnGrantOverlay.isEnabled = false
             binding.btnGrantOverlay.alpha = 0.65f
         } else {
-            binding.tvOverlayStatus.text = "未开启 · 点击右侧按钮找到“兔兔点点特效”打开开关"
+            binding.tvOverlayStatus.text = "未开启 · 点击右侧按钮找到“冰南&RosyClick”打开开关"
             binding.tvOverlayStatus.setTextColor(ContextCompat.getColor(this, R.color.status_warn_text))
             binding.btnGrantOverlay.text = "去开启"
             binding.btnGrantOverlay.isEnabled = true
             binding.btnGrantOverlay.alpha = 1f
         }
 
-        // 2. Shizuku 状态
         val shizukuRunning = try {
             Shizuku.pingBinder()
         } catch (_: Throwable) {
@@ -452,7 +979,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         if (!shizukuRunning) {
             val installed = packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE) != null
             binding.tvShizukuStatus.text = if (installed) {
-                "Shizuku 已安装但未启动 · 点击右侧打开并启动无线调试服务"
+                "Shizuku 已安装但未启动 · 点击右侧打开并启动服务"
             } else {
                 "未检测到 Shizuku 运行 · 请先安装并启动 Shizuku 应用"
             }
@@ -512,7 +1039,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             } else {
                 Toast.makeText(
                     this,
-                    "请先在平板上安装 Shizuku 应用并通过“开发者选项 -> 无线调试”启动",
+                    "请先在平板上安装 Shizuku 应用并启动服务",
                     Toast.LENGTH_LONG
                 ).show()
             }

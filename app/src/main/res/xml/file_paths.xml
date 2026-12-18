@@ -3,4 +3,7 @@
     <cache-path
         name="ota_apk_cache"
         path="ota/" />
+    <files-path
+        name="hub_downloads"
+        path="hub_downloads/" />
 </paths>

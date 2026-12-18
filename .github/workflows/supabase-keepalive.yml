@@ -1,0 +1,21 @@
+name: Supabase Keep-Alive Heartbeat
+
+on:
+  schedule:
+    # 每 3 天北京时间 14:00 (UTC 06:00) 轻唤醒一次 Supabase 免费项目，防止 7 天无访问自动休眠
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping-supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth Health Endpoint
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: sb_publishable_RWWuNJ6_-I38oPIA9zxWPA_g8aXzqht" \
+            "https://fytwbzrekkqccuuvjwsc.supabase.co/auth/v1/health")
+          echo "Supabase health HTTP status: $STATUS"
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            exit 1
+          fi

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- 左兔耳 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M11.5,20 C8.2,12 9.5,5.5 13.5,5.5 C17.2,5.5 18.2,12.5 17.5,19 Z"
+        android:strokeWidth="2.1"
+        android:strokeColor="#7E22CE"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#F5B8DA"
+        android:pathData="M12.5,18 C11.1,13 11.7,8.5 13.6,8.5 C15.4,8.5 15.9,13 15.4,17.8 Z" />
+
+    <!-- 右兔耳 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21.5,19 C20.8,12.5 21.8,5.5 25.5,5.5 C29.5,5.5 30.8,12 27.5,20 Z"
+        android:strokeWidth="2.1"
+        android:strokeColor="#7E22CE"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#F5B8DA"
+        android:pathData="M23.6,17.8 C23.1,13 23.6,8.5 25.4,8.5 C27.3,8.5 27.9,13 26.5,18 Z" />
+
+    <!-- 圆润Q萌兔子头 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M19.5,17.5 C27.5,17.5 32.5,22.8 32.5,30 C32.5,37.2 26.8,42 19.5,42 C12.2,42 6.5,37.2 6.5,30 C6.5,22.8 11.5,17.5 19.5,17.5 Z"
+        android:strokeWidth="2.2"
+        android:strokeColor="#7E22CE" />
+
+    <!-- 左眼 & 右眼（圆豆豆眼） -->
+    <path
+        android:fillColor="#4A2559"
+        android:pathData="M13.3,27.8 A2.1,2.1 0 1,0 17.5,27.8 A2.1,2.1 0 1,0 13.3,27.8 Z" />
+    <path
+        android:fillColor="#4A2559"
+        android:pathData="M21.8,27.8 A2.1,2.1 0 1,0 26.0,27.8 A2.1,2.1 0 1,0 21.8,27.8 Z" />
+    <!-- 眼白高光 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14.3,26.9 A0.7,0.7 0 1,0 15.7,26.9 A0.7,0.7 0 1,0 14.3,26.9 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22.8,26.9 A0.7,0.7 0 1,0 24.2,26.9 A0.7,0.7 0 1,0 22.8,26.9 Z" />
+
+    <!-- 粉色腮红 -->
+    <path
+        android:fillColor="#FFB3D1"
+        android:pathData="M9.6,32.2 A2.6,1.6 0 1,0 14.8,32.2 A2.6,1.6 0 1,0 9.6,32.2 Z" />
+    <path
+        android:fillColor="#FFB3D1"
+        android:pathData="M24.2,32.2 A2.6,1.6 0 1,0 29.4,32.2 A2.6,1.6 0 1,0 24.2,32.2 Z" />
+
+    <!-- 开心张嘴说话的小嘴巴 -->
+    <path
+        android:fillColor="#FF7AA8"
+        android:pathData="M17.2,32.0 C17.2,30.9 21.8,30.9 21.8,32.0 C21.8,35.2 17.2,35.2 17.2,32.0 Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#7E22CE" />
+
+    <!-- 右上角说话小气泡（香芋紫气泡 + 3 个说话圆点） -->
+    <path
+        android:fillColor="#F3E8FF"
+        android:pathData="M34.5,11 C39.8,11 44.5,14.5 44.5,19.2 C44.5,23.9 39.8,27.2 34.5,27.2 C33.1,27.2 31.8,26.9 30.6,26.4 L26.8,28.5 L28.2,24.6 C26.6,23.2 25.6,21.3 25.6,19.2 C25.6,14.5 29.5,11 34.5,11 Z"
+        android:strokeWidth="1.9"
+        android:strokeColor="#9333EA"
+        android:strokeLineJoin="round" />
+
+    <!-- 说话气泡里的 3 颗小点点 -->
+    <path
+        android:fillColor="#9333EA"
+        android:pathData="M30.2,19.2 A1.35,1.35 0 1,0 32.9,19.2 A1.35,1.35 0 1,0 30.2,19.2 Z" />
+    <path
+        android:fillColor="#A855F7"
+        android:pathData="M33.9,19.2 A1.35,1.35 0 1,0 36.6,19.2 A1.35,1.35 0 1,0 33.9,19.2 Z" />
+    <path
+        android:fillColor="#C084FC"
+        android:pathData="M37.6,19.2 A1.35,1.35 0 1,0 40.3,19.2 A1.35,1.35 0 1,0 37.6,19.2 Z" />
+</vector>

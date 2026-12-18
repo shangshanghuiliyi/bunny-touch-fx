@@ -11,8 +11,8 @@ android {
         applicationId = "com.bunnytouch.fx"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -75,6 +75,13 @@ dependencies {
     // Shizuku SDK (用于免 Root、零触摸拦截运行底层 getevent 进程)
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+
+    // 轻量级原生 Markdown 渲染引擎（内置紫韵手账风 MD 说明书阅读器，含图片加载支持）
+    implementation("io.noties.markwon:core:4.6.2")
+    implementation("io.noties.markwon:image:4.6.2")
+    implementation("io.noties.markwon:ext-strikethrough:4.6.2")
+    implementation("io.noties.markwon:ext-tables:4.6.2")
+    implementation("io.noties.markwon:ext-tasklist:4.6.2")
 
     testImplementation("junit:junit:4.13.2")
 }

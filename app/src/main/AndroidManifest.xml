@@ -27,17 +27,24 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.BunnyTouchFX">
 
-        <!-- 主界面：权限引导、大开关、参数调节、平板坐标校准与免权限点击预览 -->
+        <!-- 主界面：权限引导、大开关、参数调节、平板坐标校准、免权限点击预览与专属文件盒 -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density"
-            android:windowSoftInputMode="adjustPan">
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 专属文件盒 Topic 详情页（MD 说明书阅读、50MB 文件/APK 直装、评论/需求/问题截图） -->
+        <activity
+            android:name=".hub.TopicDetailActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|density"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- 前台悬浮窗与 Shizuku 触控监听服务（specialUse 类型兼容 Android 12~14+） -->
         <service

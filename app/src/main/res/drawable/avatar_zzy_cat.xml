@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 软萌淡紫蓝手账圆形底板 -->
+    <path
+        android:fillColor="#EDE9FE"
+        android:pathData="M24,6h60c9.94,0 18,8.06 18,18v60c0,9.94 -8.06,18 -18,18H24c-9.94,0 -18,-8.06 -18,-18V24c0,-9.94 8.06,-18 18,-18z" />
+    <!-- 淡紫波点 -->
+    <path android:fillColor="#DDD6FE" android:pathData="M20,22 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#DDD6FE" android:pathData="M82,22 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#DDD6FE" android:pathData="M18,84 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+    <path android:fillColor="#DDD6FE" android:pathData="M84,84 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" />
+
+    <!-- 酷酷香芋紫头戴式耳机横梁 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="12"
+        android:strokeLineCap="round"
+        android:pathData="M20,56 C20,22 88,22 88,56" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8B5CF6"
+        android:strokeWidth="6.5"
+        android:strokeLineCap="round"
+        android:pathData="M20,56 C20,22 88,22 88,56" />
+
+    <!-- 白色贴纸外描边（猫耳 + 团子猫头） -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineJoin="round"
+        android:pathData="M26,46 L29,24 L45,38 C51,36 57,36 63,38 L79,24 L82,46 C87,52 88,61 86,70 C83,82 70,89 54,89 C38,89 25,82 22,70 C20,61 21,52 26,46 Z" />
+
+    <!-- 左右酷炫耳机耳罩 -->
+    <path
+        android:fillColor="#A78BFA"
+        android:strokeColor="#4C3559"
+        android:strokeWidth="2.8"
+        android:pathData="M15,50 C11,50 10,69 15,72 L23,72 L23,50 Z" />
+    <path
+        android:fillColor="#A78BFA"
+        android:strokeColor="#4C3559"
+        android:strokeWidth="2.8"
+        android:pathData="M93,50 C97,50 98,69 93,72 L85,72 L85,50 Z" />
+
+    <!-- 灰蓝英短小猫头主体 -->
+    <path
+        android:fillColor="#B8C0D0"
+        android:strokeColor="#4C3559"
+        android:strokeWidth="3.2"
+        android:strokeLineJoin="round"
+        android:pathData="M26,46 L29,24 L45,38 C51,36 57,36 63,38 L79,24 L82,46 C87,52 88,61 86,70 C83,82 70,89 54,89 C38,89 25,82 22,70 C20,61 21,52 26,46 Z" />
+
+    <!-- 浅灰淡粉内耳 -->
+    <path android:fillColor="#E2D4F0" android:pathData="M31,30 L32,42 L41,38 Z" />
+    <path android:fillColor="#E2D4F0" android:pathData="M77,30 L76,42 L67,38 Z" />
+
+    <!-- 奶白圆润小嘴周（英短白围嘴） -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M54,60 C41,60 32,67 32,76 C32,84 42,88 54,88 C66,88 76,84 76,76 C76,67 67,60 54,60 Z" />
+
+    <!-- 额头三道可爱虎斑纹 -->
+    <path android:fillColor="#00000000" android:strokeColor="#64748B" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M54,39 L54,48" />
+    <path android:fillColor="#00000000" android:strokeColor="#64748B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M46,41 L47.5,47" />
+    <path android:fillColor="#00000000" android:strokeColor="#64748B" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M62,41 L60.5,47" />
+
+    <!-- 琥珀金酷萌大圆眼 -->
+    <path android:fillColor="#3B253A" android:pathData="M36,59 a4.8,5.2 0 1,0 9.6,0 a4.8,5.2 0 1,0 -9.6,0" />
+    <path android:fillColor="#3B253A" android:pathData="M62.4,59 a4.8,5.2 0 1,0 9.6,0 a4.8,5.2 0 1,0 -9.6,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M38.2,57 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+    <path android:fillColor="#FFFFFF" android:pathData="M64.6,57 a1.8,1.8 0 1,0 3.6,0 a1.8,1.8 0 1,0 -3.6,0" />
+
+    <!-- 淡腮红 -->
+    <path android:fillColor="#F5B8C8" android:pathData="M29,68 a4.5,2.8 0 1,0 9,0 a4.5,2.8 0 1,0 -9,0" />
+    <path android:fillColor="#F5B8C8" android:pathData="M70,68 a4.5,2.8 0 1,0 9,0 a4.5,2.8 0 1,0 -9,0" />
+
+    <!-- 小鼻头 + 自信 ":3" 猫咪微笑 -->
+    <path android:fillColor="#5B4258" android:pathData="M51.5,65 L56.5,65 L54,68.5 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#3B253A"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M47,71 Q50.5,75.5 54,70.5 Q57.5,75.5 61,71" />
+
+    <!-- 胡须 -->
+    <path android:fillColor="#00000000" android:strokeColor="#4C3559" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M26,64 L18,62 M26,70 L18,71" />
+    <path android:fillColor="#00000000" android:strokeColor="#4C3559" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M82,64 L90,62 M82,70 L90,71" />
+</vector>

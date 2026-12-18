@@ -1,671 +1,1274 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/rootScrollView"
+    android:id="@+id/rootMainContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/purple_bg_page"
-    android:clipToPadding="false"
-    android:fillViewport="true">
+    android:orientation="horizontal">
 
+    <!-- ==================== 平板横屏左侧专属导航栏（宽度 >= 680dp 自动显示） ==================== -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:id="@+id/layoutLeftSidebar"
+        android:layout_width="206dp"
+        android:layout_height="match_parent"
+        android:background="#FFFFFF"
+        android:elevation="2dp"
         android:orientation="vertical"
-        android:paddingHorizontal="18dp"
+        android:paddingHorizontal="14dp"
         android:paddingTop="18dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="16dp"
+        android:visibility="gone">
 
-        <!-- 顶部可爱粉兔标题栏 -->
+        <!-- 侧边栏品牌区 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingBottom="14dp">
+            android:paddingBottom="16dp">
 
             <ImageView
-                android:layout_width="54dp"
-                android:layout_height="54dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:contentDescription="@string/app_name"
                 android:src="@drawable/ic_launcher_rosy" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
-                    android:id="@+id/tvAppMainTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="冰南&amp;RosyClick"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvHeaderSubtitle"
+                    android:id="@+id/tvSideSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="华为平板 HarmonyOS 4.x 专版 · 全屏零拦截"
+                    android:text="HarmonyOS 4.x 专版"
                     android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCheckUpdate"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
-                android:text="检查更新"
-                android:textAllCaps="false"
-                android:textColor="@color/pink_primary_dark"
-                android:textSize="12sp"
-                app:cornerRadius="17dp"
-                app:strokeColor="@color/pink_macaron" />
         </LinearLayout>
 
-        <!-- 权限状态卡片 1：悬浮窗权限 -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- 侧边栏导航项 1：点击特效 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSideEffects"
+            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/pink_card_stroke"
-            app:strokeWidth="1.5dp">
+            android:layout_height="46dp"
+            android:gravity="start|center_vertical"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="💜 点击特效"
+            android:textAllCaps="false"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/purple_primary"
+            app:cornerRadius="16dp" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="① 悬浮窗显示权限"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvOverlayStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="检测中..."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnGrantOverlay"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="去开启"
-                    android:textAllCaps="false"
-                    android:textSize="13sp"
-                    app:backgroundTint="@color/pink_primary"
-                    app:cornerRadius="20dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 权限状态卡片 2：Shizuku 底层无感监听权限 -->
-        <com.google.android.material.card.MaterialCardView
+        <!-- 侧边栏导航项 2：工单历史记录（说话的小兔子图标） -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSideHub"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/pink_card_stroke"
-            app:strokeWidth="1.5dp">
+            android:layout_height="46dp"
+            android:layout_marginTop="8dp"
+            android:gravity="start|center_vertical"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="12dp"
+            android:text="工单历史记录"
+            android:textAllCaps="false"
+            android:textColor="@color/text_primary"
+            android:textSize="13.5sp"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_talking_bunny"
+            app:iconGravity="start"
+            app:iconPadding="7dp"
+            app:iconSize="22dp"
+            app:iconTint="@null"
+            app:strokeColor="@color/purple_card_stroke" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="② Shizuku 底层触控服务"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvShizukuStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="检测中..."
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnGrantShizuku"
-                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="一键授权"
-                    android:textAllCaps="false"
-                    android:textSize="13sp"
-                    app:backgroundTint="@color/pink_primary"
-                    app:cornerRadius="20dp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 中央醒目大开关卡片 -->
+        <!-- 侧边栏导航项 3：小铃铛消息提醒（带未读红点数字） -->
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSideBell"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/pink_macaron"
-            app:strokeWidth="2dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnToggleMaster"
-                    android:layout_width="match_parent"
-                    android:layout_height="58dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="开启小兔子特效"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    android:textSize="17.5sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/pink_primary"
-                    app:cornerRadius="29dp" />
-
-                <!-- 运行中快捷“打字防窥暂停”按钮 -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQuickPause"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="42dp"
-                    android:layout_marginTop="10dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:text="临时暂停显示（切出游戏打字/输密码防窥）"
-                    android:textAllCaps="false"
-                    android:textColor="@color/pink_primary_dark"
-                    android:textSize="13sp"
-                    android:visibility="gone"
-                    app:cornerRadius="21dp"
-                    app:strokeColor="@color/pink_macaron" />
-
-                <TextView
-                    android:id="@+id/tvRunningDeviceHint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center"
-                    android:text="开启后可在通知栏或右上角下拉控制中心随时关闭/暂停"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 专属主题特效切换卡片（紫色 Q 版露思 | 粉色小兔子） -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardThemeSelector"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="20dp"
+            android:layout_height="46dp"
+            android:layout_marginTop="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="@color/purple_soft_fill"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:strokeColor="@color/purple_card_stroke"
-            app:strokeWidth="1.5dp">
+            app:strokeWidth="1.2dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="消息提醒"
+                    android:src="@drawable/ic_bell_purple" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:text="消息提醒"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSidebarUnreadBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_unread_badge"
+                    android:gravity="center"
+                    android:minWidth="20dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="0"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 侧边栏检查更新按钮 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSideCheckUpdate"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:layout_marginBottom="10dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="✨ 检查版本更新"
+            android:textAllCaps="false"
+            android:textColor="@color/purple_primary_dark"
+            android:textSize="12.5sp"
+            app:cornerRadius="19dp"
+            app:strokeColor="@color/purple_macaron" />
+
+        <!-- 侧边栏底部当前身份卡（点击切换账号） -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSideIdentity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            app:cardBackgroundColor="@color/purple_bg_page"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/purple_card_stroke"
+            app:strokeWidth="1.2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="10dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <ImageView
+                    android:id="@+id/ivSideAvatar"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:contentDescription="当前身份头像"
+                    android:src="@drawable/ic_launcher_rosy" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:text="💜 选择点击特效主题（实时生效）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14.5sp"
-                    android:textStyle="bold" />
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvSideUserName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="未登录工单区"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSideUserHint"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="点击登录/切换"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- 侧边栏与主区域柔紫细分割线 -->
+    <View
+        android:id="@+id/dividerSidebar"
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:background="@color/purple_card_stroke"
+        android:visibility="gone" />
+
+    <!-- ==================== 主内容列（顶部紧凑导航 + 双页面切换） ==================== -->
+    <LinearLayout
+        android:id="@+id/layoutContentColumn"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- 手机/竖屏顶部紧凑导航栏（平板横屏显示侧边栏时自动精简隐藏） -->
+        <LinearLayout
+            android:id="@+id/layoutTopNavBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="6dp">
+
+            <!-- 顶部第 1 行：Logo + 标题 + 🔔 小铃铛 + 头像身份胶囊 + 检查更新 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_launcher_rosy" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="9dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvAppMainTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="冰南&amp;RosyClick"
+                        android:textColor="@color/text_primary"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvHeaderSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="华为平板 HarmonyOS 4.x 专版"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <!-- 🔔 小铃铛未读红点按钮 -->
+                <FrameLayout
+                    android:id="@+id/btnTopBell"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_circle_soft_purple"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="消息提醒"
+                        android:src="@drawable/ic_bell_purple" />
+
+                    <TextView
+                        android:id="@+id/tvTopUnreadBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="17dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_unread_badge"
+                        android:gravity="center"
+                        android:minWidth="17dp"
+                        android:paddingHorizontal="4dp"
+                        android:text="0"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <!-- 当前身份头像小胶囊 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btnTopIdentity"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="17dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/purple_card_stroke"
+                    app:strokeWidth="1.2dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="8dp">
+
+                        <ImageView
+                            android:id="@+id/ivTopAvatar"
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:contentDescription="账号头像"
+                            android:src="@drawable/ic_launcher_rosy" />
+
+                        <TextView
+                            android:id="@+id/tvTopUserName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:maxLength="6"
+                            android:text="登录"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCheckUpdate"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="更新"
+                    android:textAllCaps="false"
+                    android:textColor="@color/purple_primary_dark"
+                    android:textSize="11.5sp"
+                    app:cornerRadius="17dp"
+                    app:strokeColor="@color/purple_macaron" />
+            </LinearLayout>
+
+            <!-- 顶部第 2 行：手账胶囊 Tab 切换条（💜 点击特效 | 📁 专属文件盒） -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/purple_card_stroke"
+                app:strokeWidth="1.5dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:padding="4dp">
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemePurpleLusi"
+                        android:id="@+id/btnTabEffects"
                         style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="💜 双款露思交替"
+                        android:text="💜 点击特效"
                         android:textAllCaps="false"
-                        android:textSize="12.5sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold"
                         app:backgroundTint="@color/purple_primary"
-                        app:cornerRadius="21dp" />
+                        app:cornerRadius="18dp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemePinkBunny"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="🩷 粉色小兔子"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp"
-                        app:cornerRadius="21dp"
-                        app:strokeColor="@color/pink_card_stroke" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemeLusiWink"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="😉 仅双丸子Wink"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp"
-                        app:cornerRadius="20dp"
-                        app:strokeColor="@color/purple_card_stroke" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemeLusiHood"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp"
-                        android:layout_height="40dp"
-                        android:layout_marginStart="8dp"
-                        android:layout_weight="1"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="🐰 仅紫兔帽ROSY"
-                        android:textAllCaps="false"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12.5sp"
-                        app:cornerRadius="20dp"
-                        app:strokeColor="@color/purple_card_stroke" />
-                </LinearLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 免权限交互预览区：“点这里测试特效” -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/pink_card_stroke"
-            app:strokeWidth="1.5dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="✨ 点这里测试特效（无需开权限即可多指连点 &amp; 滑动预览）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="175dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_preview_box">
-
-                    <TextView
-                        android:id="@+id/tvPreviewWatermark"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
-                        android:text="🐰 在此区域用单指、多指点击或按住滑动\n立刻预览粉色小兔子 + 星星爱心特效"
-                        android:textColor="@color/pink_primary"
-                        android:textSize="13.5sp" />
-
-                    <com.bunnytouch.fx.overlay.BunnyEffectView
-                        android:id="@+id/previewEffectView"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </FrameLayout>
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 特效外观调节卡片（3 个滑块 + 2 个直播增强开关） -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/pink_card_stroke"
-            app:strokeWidth="1.5dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:text="🎀 特效参数实时调节"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <!-- 滑块 1：特效大小 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="特效大小"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvSizeValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="中 (1.05x)"
-                        android:textColor="@color/pink_primary_dark"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/sliderSize"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="0.05"
-                    android:value="1.05"
-                    android:valueFrom="0.65"
-                    android:valueTo="1.75"
-                    app:thumbColor="@color/pink_primary"
-                    app:trackColorActive="@color/pink_primary"
-                    app:trackColorInactive="@color/pink_soft_fill" />
-
-                <!-- 滑块 2：透明度 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="特效透明度"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvOpacityValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="94%"
-                        android:textColor="@color/pink_primary_dark"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/sliderOpacity"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="0.02"
-                    android:value="0.94"
-                    android:valueFrom="0.30"
-                    android:valueTo="1.00"
-                    app:thumbColor="@color/pink_primary"
-                    app:trackColorActive="@color/pink_primary"
-                    app:trackColorInactive="@color/pink_soft_fill" />
-
-                <!-- 滑块 3：动画时长 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="动画持续时长"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvDurationValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="720 ms"
-                        android:textColor="@color/pink_primary_dark"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/sliderDuration"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="30"
-                    android:value="720"
-                    android:valueFrom="450"
-                    android:valueTo="1170"
-                    app:thumbColor="@color/pink_primary"
-                    app:trackColorActive="@color/pink_primary"
-                    app:trackColorInactive="@color/pink_soft_fill" />
-
-                <!-- 开关 1：滑动跟手星心拖尾 -->
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchTrail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:checked="true"
-                    android:text="滑动/摇杆跟手星星爱心拖尾（走位与拖动更清晰）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13.5sp" />
-
-                <!-- 开关 2：腾讯会议柔白高对比外圈 -->
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchHighContrast"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:text="腾讯会议高对比柔白外圈（防视频压缩在浅色画面看不清）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13.5sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- 华为平板坐标校准与方向微调卡片 -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/pink_card_surface"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:strokeColor="@color/pink_card_stroke"
-            app:strokeWidth="1.5dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🎯 华为平板坐标校准（手指 &amp; M-Pencil 适配）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="默认已自动匹配横竖屏比例。若部分平板机型出现小兔子位置偏移或反方向，开启特效后点下方按钮点两下靶心即可一键校准！"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12.5sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnAutoCalibrate"
+                        android:id="@+id/btnTabHub"
                         style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
                         android:layout_width="0dp"
-                        android:layout_height="42dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
-                        android:text="🎯 2步点击自动校准"
-                        android:textAllCaps="false"
-                        android:textSize="13.5sp"
-                        app:backgroundTint="@color/pink_primary"
-                        app:cornerRadius="21dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnResetCalibration"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="8dp"
-                        android:insetTop="0dp"
-                        android:insetBottom="0dp"
-                        android:text="重置默认"
+                        android:text="工单历史记录"
                         android:textAllCaps="false"
                         android:textColor="@color/text_secondary"
                         android:textSize="13sp"
-                        app:cornerRadius="21dp"
-                        app:strokeColor="@color/pink_card_stroke" />
+                        app:backgroundTint="@android:color/transparent"
+                        app:cornerRadius="18dp"
+                        app:icon="@drawable/ic_talking_bunny"
+                        app:iconGravity="textStart"
+                        app:iconPadding="5dp"
+                        app:iconSize="20dp"
+                        app:iconTint="@null" />
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchAutoAlign"
+        <!-- ==================== 页面 1：点击特效主页（完整保留所有既有功能与 ID） ==================== -->
+        <ScrollView
+            android:id="@+id/rootScrollView"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/purple_bg_page"
+            android:clipToPadding="false"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="32dp">
+
+                <!-- 权限状态卡片 1：悬浮窗权限 -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:checked="true"
-                    android:text="自动对齐平板原生横竖屏与触控芯片宽高比"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:layout_marginBottom="10dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pink_card_stroke"
+                    app:strokeWidth="1.5dp">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchSwapXY"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="① 悬浮窗显示权限"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvOverlayStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="检测中..."
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnGrantOverlay"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="去开启"
+                            android:textAllCaps="false"
+                            android:textSize="13sp"
+                            app:backgroundTint="@color/pink_primary"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 权限状态卡片 2：Shizuku 底层无感监听权限 -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:text="交换 X / Y 轴（偏移 90° 时修正）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pink_card_stroke"
+                    app:strokeWidth="1.5dp">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchInvertX"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="② Shizuku 底层触控服务"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvShizukuStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="检测中..."
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnGrantShizuku"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="一键授权"
+                            android:textAllCaps="false"
+                            android:textSize="13sp"
+                            app:backgroundTint="@color/pink_primary"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 中央醒目大开关卡片 -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:text="水平镜像翻转（左右相反时修正）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/pink_macaron"
+                    app:strokeWidth="2dp">
 
-                <com.google.android.material.switchmaterial.SwitchMaterial
-                    android:id="@+id/switchInvertY"
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnToggleMaster"
+                            android:layout_width="match_parent"
+                            android:layout_height="58dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="开启小兔子特效"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="17.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/pink_primary"
+                            app:cornerRadius="29dp" />
+
+                        <!-- 运行中快捷“打字防窥暂停”按钮 -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnQuickPause"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="42dp"
+                            android:layout_marginTop="10dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="临时暂停显示（切出游戏打字/输密码防窥）"
+                            android:textAllCaps="false"
+                            android:textColor="@color/pink_primary_dark"
+                            android:textSize="13sp"
+                            android:visibility="gone"
+                            app:cornerRadius="21dp"
+                            app:strokeColor="@color/pink_macaron" />
+
+                        <TextView
+                            android:id="@+id/tvRunningDeviceHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center"
+                            android:text="开启后可在通知栏或右上角下拉控制中心随时关闭/暂停"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 专属主题特效切换卡片（紫色 Q 版露思 | 粉色小兔子） -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardThemeSelector"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:checked="false"
-                    android:text="垂直镜像翻转（上下相反时修正）"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp" />
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/purple_card_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="💜 选择点击特效主题（实时生效）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnThemePurpleLusi"
+                                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="💜 双款露思交替"
+                                android:textAllCaps="false"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                app:backgroundTint="@color/purple_primary"
+                                app:cornerRadius="21dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnThemePinkBunny"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="🩷 粉色小兔子"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12.5sp"
+                                app:cornerRadius="21dp"
+                                app:strokeColor="@color/pink_card_stroke" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnThemeLusiWink"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="😉 仅双丸子Wink"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12.5sp"
+                                app:cornerRadius="20dp"
+                                app:strokeColor="@color/purple_card_stroke" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnThemeLusiHood"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="40dp"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="🐰 仅紫兔帽ROSY"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="12.5sp"
+                                app:cornerRadius="20dp"
+                                app:strokeColor="@color/purple_card_stroke" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 免权限交互预览区：“点这里测试特效” -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pink_card_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="✨ 点这里测试特效（无需开权限即可多指连点 &amp; 滑动预览）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="175dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_preview_box">
+
+                            <TextView
+                                android:id="@+id/tvPreviewWatermark"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center"
+                                android:text="🐰 在此区域用单指、多指点击或按住滑动\n立刻预览粉色小兔子 + 星星爱心特效"
+                                android:textColor="@color/pink_primary"
+                                android:textSize="13.5sp" />
+
+                            <com.bunnytouch.fx.overlay.BunnyEffectView
+                                android:id="@+id/previewEffectView"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
+                        </FrameLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 特效外观调节卡片（3 个滑块 + 2 个直播增强开关） -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pink_card_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="🎀 特效参数实时调节"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <!-- 滑块 1：特效大小 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="特效大小"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvSizeValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="中 (1.05x)"
+                                android:textColor="@color/pink_primary_dark"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderSize"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:stepSize="0.05"
+                            android:value="1.05"
+                            android:valueFrom="0.65"
+                            android:valueTo="1.75"
+                            app:thumbColor="@color/pink_primary"
+                            app:trackColorActive="@color/pink_primary"
+                            app:trackColorInactive="@color/pink_soft_fill" />
+
+                        <!-- 滑块 2：透明度 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="特效透明度"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvOpacityValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="94%"
+                                android:textColor="@color/pink_primary_dark"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderOpacity"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:stepSize="0.02"
+                            android:value="0.94"
+                            android:valueFrom="0.30"
+                            android:valueTo="1.00"
+                            app:thumbColor="@color/pink_primary"
+                            app:trackColorActive="@color/pink_primary"
+                            app:trackColorInactive="@color/pink_soft_fill" />
+
+                        <!-- 滑块 3：动画时长 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="动画持续时长"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13.5sp" />
+
+                            <TextView
+                                android:id="@+id/tvDurationValue"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="720 ms"
+                                android:textColor="@color/pink_primary_dark"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <com.google.android.material.slider.Slider
+                            android:id="@+id/sliderDuration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:stepSize="30"
+                            android:value="720"
+                            android:valueFrom="450"
+                            android:valueTo="1170"
+                            app:thumbColor="@color/pink_primary"
+                            app:trackColorActive="@color/pink_primary"
+                            app:trackColorInactive="@color/pink_soft_fill" />
+
+                        <!-- 开关 1：滑动跟手星心拖尾 -->
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchTrail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:checked="true"
+                            android:text="滑动/摇杆跟手星星爱心拖尾（走位与拖动更清晰）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13.5sp" />
+
+                        <!-- 开关 2：腾讯会议柔白高对比外圈 -->
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchHighContrast"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:text="腾讯会议高对比柔白外圈（防视频压缩在浅色画面看不清）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13.5sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 华为平板坐标校准与方向微调卡片 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/pink_card_surface"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/pink_card_stroke"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🎯 华为平板坐标校准（手指 &amp; M-Pencil 适配）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="默认已自动匹配横竖屏比例。若部分平板机型出现小兔子位置偏移或反方向，开启特效后点下方按钮点两下靶心即可一键校准！"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnAutoCalibrate"
+                                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="🎯 2步点击自动校准"
+                                android:textAllCaps="false"
+                                android:textSize="13.5sp"
+                                app:backgroundTint="@color/pink_primary"
+                                app:cornerRadius="21dp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnResetCalibration"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="42dp"
+                                android:layout_marginStart="8dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="重置默认"
+                                android:textAllCaps="false"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="13sp"
+                                app:cornerRadius="21dp"
+                                app:strokeColor="@color/pink_card_stroke" />
+                        </LinearLayout>
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchAutoAlign"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:checked="true"
+                            android:text="自动对齐平板原生横竖屏与触控芯片宽高比"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchSwapXY"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="交换 X / Y 轴（偏移 90° 时修正）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchInvertX"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="水平镜像翻转（左右相反时修正）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchInvertY"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="false"
+                            android:text="垂直镜像翻转（上下相反时修正）"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        </ScrollView>
 
+        <!-- ==================== 页面 2：📁 双人专属文件盒 & Topic 留档空间 ==================== -->
+        <LinearLayout
+            android:id="@+id/containerHubPage"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:background="@color/purple_bg_page"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- 顶部工具卡片：新建 Topic + 搜索 + 留档筛选 -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="8dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/purple_card_stroke"
+                app:strokeWidth="1.5dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_marginEnd="8dp"
+                            android:contentDescription="说话的小兔子"
+                            android:src="@drawable/ic_talking_bunny" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="冰南&amp;zzy工单创建区"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="按工单留档文档、MD 教程、APK 直装与问题截图"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRefreshTopics"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="10dp"
+                            android:text="刷新"
+                            android:textAllCaps="false"
+                            android:textColor="@color/purple_primary_dark"
+                            android:textSize="12sp"
+                            app:cornerRadius="18dp"
+                            app:strokeColor="@color/purple_card_stroke" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnNewTopic"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="+ 新建工单"
+                            android:textAllCaps="false"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/purple_primary"
+                            app:cornerRadius="18dp" />
+                    </LinearLayout>
+
+                    <!-- 全局搜索框 -->
+                    <EditText
+                        android:id="@+id/etTopicSearch"
+                        android:layout_width="match_parent"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_preview_box"
+                        android:hint="🔍 搜索工单名称、简介、文件名或 MD 说明书..."
+                        android:imeOptions="actionSearch"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/text_primary"
+                        android:textColorHint="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <!-- 状态筛选胶囊 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFilterAll"
+                            style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="全部"
+                            android:textAllCaps="false"
+                            android:textSize="12sp"
+                            app:backgroundTint="@color/purple_primary"
+                            app:cornerRadius="16dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFilterActive"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:layout_marginStart="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="✨ 进行中"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            app:cornerRadius="16dp"
+                            app:strokeColor="@color/purple_card_stroke" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFilterArchived"
+                            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="32dp"
+                            android:layout_marginStart="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="📦 已留档"
+                            android:textAllCaps="false"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="12sp"
+                            app:cornerRadius="16dp"
+                            app:strokeColor="@color/purple_card_stroke" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Topic 列表区 -->
+            <ScrollView
+                android:id="@+id/scrollTopicList"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingTop="4dp"
+                    android:paddingBottom="28dp">
+
+                    <TextView
+                        android:id="@+id/tvHubStatusHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:paddingVertical="32dp"
+                        android:text="点击登录工单历史记录后，即可在这里查看所有留档工单 💜"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13.5sp" />
+
+                    <LinearLayout
+                        android:id="@+id/containerTopicList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
     </LinearLayout>
-</ScrollView>
+
+</LinearLayout>
