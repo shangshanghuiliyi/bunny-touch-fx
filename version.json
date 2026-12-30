@@ -1,16 +1,16 @@
 {
-    "versionCode":  6,
-    "versionName":  "2.1.0",
-    "title":  "🪄 冰南\u0026RosyClick v2.1.0 哈利波特主题更新",
-    "changelog":  "全新上线两款哈利波特主题点击特效：【🪄 魔杖赫敏】（璀璨星芒 + 柔金丝滑流光拖尾）与【⚡ 蓝咖哈利】（马海毛围巾原图绿眸 + 银金新月/荧光浮泡/微光雪羽 + 极光双轨拖尾），可在首页一键切换实时生效~",
-    "forceUpdate":  false,
-    "apkUrls":  [
-                    "https://gh-proxy.com/https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v2.1.0/bunny-touch-fx-v2.1.0.apk",
-                    "https://fastly.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.1.0/ota/bunny-touch-fx.apk",
-                    "https://testingcf.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.1.0/ota/bunny-touch-fx.apk",
-                    "https://gcore.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.1.0/ota/bunny-touch-fx.apk",
-                    "https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v2.1.0/bunny-touch-fx-v2.1.0.apk"
-                ],
-    "webFallbackUrl":  "",
-    "webPasscode":  ""
+  "versionCode": 7,
+  "versionName": "2.2.0",
+  "title": "🎄 冰南&RosyClick v2.2.0 圣诞露思合集 & 主题分类目录更新",
+  "changelog": "1. 全新上线【🎄 圣诞限定露思】5 款主题：包含【🎄 圣诞四款轮播（每次点击严格按 2常规→3Wink→4常规→1Wink 循环眨眼）】及 4 款独立圣诞造型（小黄鸭圣诞帽 / 毛绒驯鹿角 / 鹿角拐杖糖 / 红贝雷小雪人，连点触发专属 Wink 眨眼），全程搭配纯雪花、圣诞树、摇摆圣诞铃与初雪暖金丝滑拖尾！\n2. 主界面全新升级为 3 大分类目录：【💜 赵露思主题】、【⚡ 哈利波特主题】、【🌸 其他主题】，切换更清爽不杂乱~",
+  "forceUpdate": false,
+  "apkUrls": [
+    "https://gh-proxy.com/https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v2.2.0/bunny-touch-fx-v2.2.0.apk",
+    "https://fastly.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.2.0/ota/bunny-touch-fx.apk",
+    "https://testingcf.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.2.0/ota/bunny-touch-fx.apk",
+    "https://gcore.jsdelivr.net/gh/shangshanghuiliyi/bunny-touch-fx@v2.2.0/ota/bunny-touch-fx.apk",
+    "https://github.com/shangshanghuiliyi/bunny-touch-fx/releases/download/v2.2.0/bunny-touch-fx-v2.2.0.apk"
+  ],
+  "webFallbackUrl": "",
+  "webPasscode": ""
 }

@@ -34,15 +34,32 @@ data class RawTouchSample(
 object BunnyPrefs {
     private const val PREF_NAME = "bunny_touch_fx_prefs"
 
-    const val THEME_PURPLE_LUSI = "purple_lusi" // 默认：双款 Q 版露思盲盒交替
-    const val THEME_LUSI_WINK = "lusi_wink"     // 仅双丸子紫蝴蝶结 Wink 款
-    const val THEME_LUSI_HOOD = "lusi_hood"     // 仅紫兔耳帽 ♡ROSY 款
-    const val THEME_PINK_BUNNY = "pink_bunny"   // 经典粉色小兔子
-    const val THEME_HP_HERMIONE = "hp_hermione" // 🪄 持魔杖 Q 版赫敏（格兰芬多柔金星芒）
-    const val THEME_HP_HARRY = "hp_harry"       // ⚡ 蓝咖围巾 Q 版哈利（奇幻星月极光）
+    // 一级主题分类目录
+    const val CAT_LUSI = "cat_lusi"       // 💜 赵露思主题目录
+    const val CAT_HP = "cat_hp"           // ⚡ 哈利波特主题目录
+    const val CAT_OTHER = "cat_other"     // 🌸 其他主题目录
+
+    const val THEME_PURPLE_LUSI = "purple_lusi"         // 紫韵露思：双款 Q 版露思盲盒交替
+    const val THEME_LUSI_WINK = "lusi_wink"             // 紫韵露思：仅双丸子紫蝴蝶结 Wink 款
+    const val THEME_LUSI_HOOD = "lusi_hood"             // 紫韵露思：仅紫兔耳帽 ♡ROSY 款
+    const val THEME_LUSI_XMAS_CYCLE = "lusi_xmas_cycle" // 🎄 圣诞四款轮播（2常规→3Wink→4常规→1Wink 循环）
+    const val THEME_LUSI_XMAS_1 = "lusi_xmas_1"         // 🦆 圣诞·小黄鸭圣诞帽
+    const val THEME_LUSI_XMAS_2 = "lusi_xmas_2"         // 🦌 圣诞·毛绒驯鹿角
+    const val THEME_LUSI_XMAS_3 = "lusi_xmas_3"         // 🍬 圣诞·鹿角拐杖糖
+    const val THEME_LUSI_XMAS_4 = "lusi_xmas_4"         // ⛄ 圣诞·红贝雷小雪人
+    const val THEME_PINK_BUNNY = "pink_bunny"           // 经典粉色小兔子
+    const val THEME_HP_HERMIONE = "hp_hermione"         // 🪄 持魔杖 Q 版赫敏（格兰芬多柔金星芒）
+    const val THEME_HP_HARRY = "hp_harry"               // ⚡ 蓝咖围巾 Q 版哈利（奇幻星月极光）
 
     fun isPurpleTheme(style: String): Boolean =
         style == THEME_PURPLE_LUSI || style == THEME_LUSI_WINK || style == THEME_LUSI_HOOD
+
+    fun isXmasLusiTheme(style: String): Boolean =
+        style == THEME_LUSI_XMAS_CYCLE ||
+            style == THEME_LUSI_XMAS_1 ||
+            style == THEME_LUSI_XMAS_2 ||
+            style == THEME_LUSI_XMAS_3 ||
+            style == THEME_LUSI_XMAS_4
 
     fun isHermioneTheme(style: String): Boolean = style == THEME_HP_HERMIONE
 
@@ -50,6 +67,12 @@ object BunnyPrefs {
 
     fun isHarryPotterTheme(style: String): Boolean =
         style == THEME_HP_HERMIONE || style == THEME_HP_HARRY
+
+    fun categoryOfTheme(style: String): String = when {
+        isHarryPotterTheme(style) -> CAT_HP
+        style == THEME_PINK_BUNNY -> CAT_OTHER
+        else -> CAT_LUSI
+    }
 
     private const val KEY_THEME_STYLE = "theme_style"
     private const val KEY_SIZE_SCALE = "size_scale"

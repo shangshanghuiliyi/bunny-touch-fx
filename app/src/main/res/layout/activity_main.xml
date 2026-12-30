@@ -640,7 +640,7 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 专属主题特效切换卡片（紫色 Q 版露思 | 粉色小兔子） -->
+                <!-- 专属主题特效切换卡片（3 大一级分类目录：赵露思 | 哈利波特 | 其他） -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardThemeSelector"
                     android:layout_width="match_parent"
@@ -661,123 +661,341 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="💜 选择点击特效主题（实时生效）"
+                            android:text="✨ 选择点击特效主题（按目录分类 · 实时生效）"
                             android:textColor="@color/text_primary"
                             android:textSize="14.5sp"
                             android:textStyle="bold" />
 
+                        <!-- 一级目录切换胶囊栏 -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="10dp"
+                            app:cardBackgroundColor="@color/purple_bg_page"
+                            app:cardCornerRadius="20dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/purple_card_stroke"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="horizontal"
+                                android:padding="3dp">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCatLusi"
+                                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="4dp"
+                                    android:text="💜 赵露思"
+                                    android:textAllCaps="false"
+                                    android:textSize="12.5sp"
+                                    android:textStyle="bold"
+                                    app:backgroundTint="@color/purple_primary"
+                                    app:cornerRadius="17dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCatHp"
+                                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_marginStart="3dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="4dp"
+                                    android:text="⚡ 哈利波特"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:backgroundTint="@android:color/transparent"
+                                    app:cornerRadius="17dp" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCatOther"
+                                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_marginStart="3dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:minWidth="0dp"
+                                    android:paddingHorizontal="4dp"
+                                    android:text="🌸 其他"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:backgroundTint="@android:color/transparent"
+                                    app:cornerRadius="17dp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- 目录一：赵露思主题（紫韵经典 + 圣诞四款轮播 & 四款单选） -->
                         <LinearLayout
+                            android:id="@+id/groupCatLusi"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
-                            android:orientation="horizontal">
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🎄 圣诞限定（纯雪花 · 圣诞树 · 圣诞铃）"
+                                android:textColor="@color/xmas_primary_dark"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnThemeLusiXmasCycle"
+                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                android:layout_width="match_parent"
+                                android:layout_height="42dp"
+                                android:layout_marginTop="6dp"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                android:text="🎄 圣诞四款轮播（2常规→3Wink→4常规→1Wink）"
+                                android:textAllCaps="false"
+                                android:textColor="@color/xmas_primary_dark"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                app:cornerRadius="21dp"
+                                app:strokeColor="@color/xmas_card_stroke" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiXmas1"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="🦆 圣诞·小黄鸭帽"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/xmas_card_stroke" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiXmas2"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="🦌 圣诞·毛绒驯鹿"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/xmas_card_stroke" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiXmas3"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="🍬 圣诞·鹿角拐杖糖"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/xmas_card_stroke" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiXmas4"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="⛄ 圣诞·贝雷小雪人"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/xmas_card_stroke" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="💜 经典紫韵系列"
+                                android:textColor="@color/purple_primary_dark"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnThemePurpleLusi"
                                 style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="42dp"
-                                android:layout_weight="1"
+                                android:layout_width="match_parent"
+                                android:layout_height="40dp"
+                                android:layout_marginTop="6dp"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
-                                android:text="💜 双款露思交替"
+                                android:text="💜 双款紫韵露思交替"
                                 android:textAllCaps="false"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
                                 app:backgroundTint="@color/purple_primary"
-                                app:cornerRadius="21dp" />
+                                app:cornerRadius="20dp" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiWink"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="😉 仅双丸子Wink"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/purple_card_stroke" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeLusiHood"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="40dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="🐰 仅紫兔帽ROSY"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="12.5sp"
+                                    app:cornerRadius="20dp"
+                                    app:strokeColor="@color/purple_card_stroke" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 目录二：哈利波特主题 -->
+                        <LinearLayout
+                            android:id="@+id/groupCatHp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="⚡ 霍格沃茨魔法世界系列"
+                                android:textColor="@color/hp_hermione_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:orientation="horizontal">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeHpHermione"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="42dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="🪄 魔杖赫敏"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="13sp"
+                                    app:cornerRadius="21dp"
+                                    app:strokeColor="@color/hp_hermione_card_stroke" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnThemeHpHarry"
+                                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                                    android:layout_width="0dp"
+                                    android:layout_height="42dp"
+                                    android:layout_marginStart="8dp"
+                                    android:layout_weight="1"
+                                    android:insetTop="0dp"
+                                    android:insetBottom="0dp"
+                                    android:text="⚡ 蓝咖哈利"
+                                    android:textAllCaps="false"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="13sp"
+                                    app:cornerRadius="21dp"
+                                    app:strokeColor="@color/hp_harry_card_stroke" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <!-- 目录三：其他主题 -->
+                        <LinearLayout
+                            android:id="@+id/groupCatOther"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="🌸 原生矢量萌物与其他系列"
+                                android:textColor="@color/pink_primary_dark"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btnThemePinkBunny"
                                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
+                                android:layout_width="match_parent"
                                 android:layout_height="42dp"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="8dp"
                                 android:insetTop="0dp"
                                 android:insetBottom="0dp"
-                                android:text="🩷 粉色小兔子"
+                                android:text="🩷 粉色小兔子（原生矢量 Q 弹兔头）"
                                 android:textAllCaps="false"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="12.5sp"
+                                android:textSize="13sp"
                                 app:cornerRadius="21dp"
                                 app:strokeColor="@color/pink_card_stroke" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnThemeLusiWink"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="40dp"
-                                android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                android:text="😉 仅双丸子Wink"
-                                android:textAllCaps="false"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12.5sp"
-                                app:cornerRadius="20dp"
-                                app:strokeColor="@color/purple_card_stroke" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnThemeLusiHood"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="40dp"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                android:text="🐰 仅紫兔帽ROSY"
-                                android:textAllCaps="false"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12.5sp"
-                                app:cornerRadius="20dp"
-                                app:strokeColor="@color/purple_card_stroke" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnThemeHpHermione"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="40dp"
-                                android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                android:text="🪄 魔杖赫敏"
-                                android:textAllCaps="false"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12.5sp"
-                                app:cornerRadius="20dp"
-                                app:strokeColor="@color/hp_hermione_card_stroke" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnThemeHpHarry"
-                                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                                android:layout_width="0dp"
-                                android:layout_height="40dp"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:insetTop="0dp"
-                                android:insetBottom="0dp"
-                                android:text="⚡ 蓝咖哈利"
-                                android:textAllCaps="false"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="12.5sp"
-                                app:cornerRadius="20dp"
-                                app:strokeColor="@color/hp_harry_card_stroke" />
                         </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

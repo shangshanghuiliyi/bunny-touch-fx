@@ -34,6 +34,13 @@
     <color name="hp_harry_primary_dark">#274B87</color>
     <color name="hp_harry_soft_fill">#E2EEFF</color>
 
+    <!-- 圣诞限定露思（暖冬苹果红 × 初雪金）色板 -->
+    <color name="xmas_bg_page">#FFF7F5</color>
+    <color name="xmas_card_stroke">#F5C2C7</color>
+    <color name="xmas_primary">#C82840</color>
+    <color name="xmas_primary_dark">#9E1B30</color>
+    <color name="xmas_soft_fill">#FFE5E8</color>
+
     <color name="text_primary">#34203B</color>
     <color name="text_secondary">#6F567A</color>
     <color name="status_ok_bg">#E7F9EF</color>

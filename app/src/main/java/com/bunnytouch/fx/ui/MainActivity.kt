@@ -77,6 +77,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     private var isWelcomeDialogShowing = false
 
     private var activeTab: Int = TAB_EFFECTS
+    private var activeThemeCategory: String = BunnyPrefs.CAT_LUSI
     private var activeFilter: String = FILTER_ALL
     private var searchQuery: String = ""
     private var cachedTopics: List<TopicItem> = emptyList()
@@ -740,6 +741,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
         fun selectTheme(style: String) {
             val updated = currentSettings.copy(themeStyle = style)
+            activeThemeCategory = BunnyPrefs.categoryOfTheme(style)
             saveAndSyncSettings(updated)
             applyThemePalette(updated.themeStyle)
             binding.previewEffectView.triggerTapLocal(
@@ -747,12 +749,36 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
                 binding.previewEffectView.height * 0.55f
             )
         }
+        // 一级主题分类目录切换
+        binding.btnCatLusi.setOnClickListener {
+            activeThemeCategory = BunnyPrefs.CAT_LUSI
+            renderThemeCategoryTabs()
+        }
+        binding.btnCatHp.setOnClickListener {
+            activeThemeCategory = BunnyPrefs.CAT_HP
+            renderThemeCategoryTabs()
+        }
+        binding.btnCatOther.setOnClickListener {
+            activeThemeCategory = BunnyPrefs.CAT_OTHER
+            renderThemeCategoryTabs()
+        }
+
+        // 赵露思主题目录
+        binding.btnThemeLusiXmasCycle.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_XMAS_CYCLE) }
+        binding.btnThemeLusiXmas1.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_XMAS_1) }
+        binding.btnThemeLusiXmas2.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_XMAS_2) }
+        binding.btnThemeLusiXmas3.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_XMAS_3) }
+        binding.btnThemeLusiXmas4.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_XMAS_4) }
         binding.btnThemePurpleLusi.setOnClickListener { selectTheme(BunnyPrefs.THEME_PURPLE_LUSI) }
         binding.btnThemeLusiWink.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_WINK) }
         binding.btnThemeLusiHood.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_HOOD) }
-        binding.btnThemePinkBunny.setOnClickListener { selectTheme(BunnyPrefs.THEME_PINK_BUNNY) }
+
+        // 哈利波特主题目录
         binding.btnThemeHpHermione.setOnClickListener { selectTheme(BunnyPrefs.THEME_HP_HERMIONE) }
         binding.btnThemeHpHarry.setOnClickListener { selectTheme(BunnyPrefs.THEME_HP_HARRY) }
+
+        // 其他主题目录
+        binding.btnThemePinkBunny.setOnClickListener { selectTheme(BunnyPrefs.THEME_PINK_BUNNY) }
 
         binding.btnGrantOverlay.setOnClickListener { openOverlayPermissionSettings() }
         binding.btnGrantShizuku.setOnClickListener { handleShizukuActionClick() }
@@ -819,16 +845,48 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
 
             updateSliderLabels(snappedSize, snappedOpacity, snappedDuration)
             binding.previewEffectView.effectSettings = s
+            activeThemeCategory = BunnyPrefs.categoryOfTheme(s.themeStyle)
             applyThemePalette(s.themeStyle)
         } finally {
             suppressUiEvents = false
         }
     }
 
+    private fun renderThemeCategoryTabs() {
+        val style = currentSettings.themeStyle
+        val activeTint = ContextCompat.getColor(
+            this,
+            when {
+                activeThemeCategory == BunnyPrefs.CAT_HP -> R.color.hp_hermione_primary
+                activeThemeCategory == BunnyPrefs.CAT_OTHER -> R.color.pink_primary
+                BunnyPrefs.isXmasLusiTheme(style) -> R.color.xmas_primary
+                else -> R.color.purple_primary
+            }
+        )
+        val mutedText = ContextCompat.getColor(this, R.color.text_secondary)
+        val white = ContextCompat.getColor(this, R.color.white)
+
+        val tabs = listOf(
+            binding.btnCatLusi to BunnyPrefs.CAT_LUSI,
+            binding.btnCatHp to BunnyPrefs.CAT_HP,
+            binding.btnCatOther to BunnyPrefs.CAT_OTHER
+        )
+        for ((btn, cat) in tabs) {
+            val selected = cat == activeThemeCategory
+            btn.backgroundTintList = ColorStateList.valueOf(if (selected) activeTint else Color.TRANSPARENT)
+            btn.setTextColor(if (selected) white else mutedText)
+        }
+
+        binding.groupCatLusi.visibility = if (activeThemeCategory == BunnyPrefs.CAT_LUSI) View.VISIBLE else View.GONE
+        binding.groupCatHp.visibility = if (activeThemeCategory == BunnyPrefs.CAT_HP) View.VISIBLE else View.GONE
+        binding.groupCatOther.visibility = if (activeThemeCategory == BunnyPrefs.CAT_OTHER) View.VISIBLE else View.GONE
+    }
+
     private fun applyThemePalette(themeStyle: String) {
         val primaryColor = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(themeStyle) -> R.color.xmas_primary
                 BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_primary
                 BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_primary
                 BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_primary
@@ -838,6 +896,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val darkColor = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(themeStyle) -> R.color.xmas_primary_dark
                 BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_primary_dark
                 BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_primary_dark
                 BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_primary_dark
@@ -847,6 +906,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val softColor = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(themeStyle) -> R.color.xmas_soft_fill
                 BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_soft_fill
                 BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_soft_fill
                 BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_soft_fill
@@ -856,6 +916,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val pageBg = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(themeStyle) -> R.color.xmas_bg_page
                 BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_bg_page
                 BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_bg_page
                 BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_bg_page
@@ -869,7 +930,14 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         binding.rootMainContainer.setBackgroundColor(pageBg)
         binding.rootScrollView.setBackgroundColor(pageBg)
 
+        renderThemeCategoryTabs()
+
         val themeButtons = listOf(
+            binding.btnThemeLusiXmasCycle to BunnyPrefs.THEME_LUSI_XMAS_CYCLE,
+            binding.btnThemeLusiXmas1 to BunnyPrefs.THEME_LUSI_XMAS_1,
+            binding.btnThemeLusiXmas2 to BunnyPrefs.THEME_LUSI_XMAS_2,
+            binding.btnThemeLusiXmas3 to BunnyPrefs.THEME_LUSI_XMAS_3,
+            binding.btnThemeLusiXmas4 to BunnyPrefs.THEME_LUSI_XMAS_4,
             binding.btnThemePurpleLusi to BunnyPrefs.THEME_PURPLE_LUSI,
             binding.btnThemeLusiWink to BunnyPrefs.THEME_LUSI_WINK,
             binding.btnThemeLusiHood to BunnyPrefs.THEME_LUSI_HOOD,
@@ -883,11 +951,18 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
                 btn.setTextColor(white)
             } else {
                 btn.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
-                btn.setTextColor(mutedText)
+                btn.setTextColor(
+                    if (key == BunnyPrefs.THEME_LUSI_XMAS_CYCLE) ContextCompat.getColor(this, R.color.xmas_primary_dark)
+                    else mutedText
+                )
             }
         }
 
         binding.tvPreviewWatermark.text = when {
+            themeStyle == BunnyPrefs.THEME_LUSI_XMAS_CYCLE ->
+                "🎄 连续点击立刻体验圣诞四款轮播（2常规→3Wink→4常规→1Wink）\n全程纯雪花 · 圣诞树 · 摇摆圣诞铃 + 初雪暖金丝滑拖尾"
+            BunnyPrefs.isXmasLusiTheme(themeStyle) ->
+                "🎄 在此区域单点或连续点击（连点触发专属 Wink 眨眼！）\n搭配纯雪花 · 圣诞树 · 摇摆圣诞铃与初雪暖金拖尾"
             BunnyPrefs.isHermioneTheme(themeStyle) ->
                 "🪄 在此区域用单指、多指点击或按住滑动\n立刻预览持魔杖 Q 版赫敏 + 璀璨星芒与柔金流光拖尾"
             BunnyPrefs.isHarryTheme(themeStyle) ->
@@ -1116,6 +1191,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val activeColor = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(style) -> R.color.xmas_primary
                 BunnyPrefs.isHermioneTheme(style) -> R.color.hp_hermione_primary
                 BunnyPrefs.isHarryTheme(style) -> R.color.hp_harry_primary
                 BunnyPrefs.isPurpleTheme(style) -> R.color.purple_primary
@@ -1125,6 +1201,7 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         val runningColor = ContextCompat.getColor(
             this,
             when {
+                BunnyPrefs.isXmasLusiTheme(style) -> R.color.xmas_primary_dark
                 BunnyPrefs.isHermioneTheme(style) -> R.color.hp_hermione_primary_dark
                 BunnyPrefs.isHarryTheme(style) -> R.color.hp_harry_primary_dark
                 BunnyPrefs.isPurpleTheme(style) -> R.color.purple_primary_dark
@@ -1132,6 +1209,8 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             }
         )
         val themeName = when {
+            style == BunnyPrefs.THEME_LUSI_XMAS_CYCLE -> "圣诞露思四款轮播特效"
+            BunnyPrefs.isXmasLusiTheme(style) -> "圣诞限定露思特效"
             BunnyPrefs.isHermioneTheme(style) -> "魔杖赫敏魔法特效"
             BunnyPrefs.isHarryTheme(style) -> "蓝咖哈利星月特效"
             BunnyPrefs.isPurpleTheme(style) -> "紫韵Q版露思特效"

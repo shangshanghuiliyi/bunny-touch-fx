@@ -48,6 +48,16 @@ class BunnyEffectView @JvmOverloads constructor(
         private const val AVATAR_LUSI_HOOD = 2
         private const val AVATAR_HP_HERMIONE = 3
         private const val AVATAR_HP_HARRY = 4
+        private const val AVATAR_XMAS_1 = 5
+        private const val AVATAR_XMAS_1_WINK = 6
+        private const val AVATAR_XMAS_2 = 7
+        private const val AVATAR_XMAS_2_WINK = 8
+        private const val AVATAR_XMAS_3 = 9
+        private const val AVATAR_XMAS_3_WINK = 10
+        private const val AVATAR_XMAS_4 = 11
+        private const val AVATAR_XMAS_4_WINK = 12
+
+        private const val COMBO_WINK_WINDOW_MS = 650L
 
         // 粒子形状枚举
         private const val SHAPE_HEART = 0
@@ -61,11 +71,18 @@ class BunnyEffectView @JvmOverloads constructor(
         private const val SHAPE_BOKEH_ORB = 8
         private const val SHAPE_FEATHER = 9
         private const val SHAPE_BOLT = 10
+        private const val SHAPE_SNOWFLAKE_ICE = 11
+        private const val SHAPE_SNOWFLAKE_WARM = 12
+        private const val SHAPE_XMAS_BELL = 13
+        private const val SHAPE_XMAS_TWIN_BELLS = 14
+        private const val SHAPE_XMAS_TREE = 15
+        private const val SHAPE_XMAS_TREE_SNOW = 16
 
         // 丝滑光带样式
         private const val RIBBON_NONE = 0
         private const val RIBBON_HERMIONE_GOLD = 1
         private const val RIBBON_HARRY_AURORA = 2
+        private const val RIBBON_XMAS_SNOW_GOLD = 3
 
         // 粉色小兔子配色
         private const val COLOR_BUNNY_FILL = 0xFFFFB6C8.toInt()
@@ -115,6 +132,8 @@ class BunnyEffectView @JvmOverloads constructor(
     private class AvatarNode {
         var active = false
         var avatarKind = AVATAR_LUSI_WINK
+        var winkSwapAvatarKind = -1
+        var winkSwapDelayMs = 0L
         var startX = 0f
         var startY = 0f
         var startTimeMs = 0L
@@ -177,7 +196,38 @@ class BunnyEffectView @JvmOverloads constructor(
         BitmapFactory.decodeResource(resources, R.drawable.sticker_harry_mohair)
     }.getOrNull()
 
+    private val stickerXmas1Bitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_1_duck)
+    }.getOrNull()
+    private val stickerXmas1WinkBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_1_duck_wink)
+    }.getOrNull()
+    private val stickerXmas2Bitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_2_reindeer)
+    }.getOrNull()
+    private val stickerXmas2WinkBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_2_reindeer_wink)
+    }.getOrNull()
+    private val stickerXmas3Bitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_3_candycane)
+    }.getOrNull()
+    private val stickerXmas3WinkBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_3_candycane_wink)
+    }.getOrNull()
+    private val stickerXmas4Bitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_4_cocoa)
+    }.getOrNull()
+    private val stickerXmas4WinkBitmap: Bitmap? = runCatching {
+        BitmapFactory.decodeResource(resources, R.drawable.sticker_lusi_xmas_4_cocoa_wink)
+    }.getOrNull()
+
     private var blindBoxToggle = 0
+    private var xmasCycleCursor = 0
+    private var lastTapUptimeMs = 0L
+
+    private val xmasBellPath = Path()
+    private val xmasTreeTierPath = Path()
+    private val xmasBowPath = Path()
 
     private val avatarPool = Array(MAX_AVATARS) { AvatarNode() }
     private var avatarCursor = 0
@@ -413,6 +463,9 @@ class BunnyEffectView @JvmOverloads constructor(
         slotStrokeId[clampedSlot] = nextStrokeId++
     }
 
+    private fun isXmasAvatar(kind: Int): Boolean =
+        kind in AVATAR_XMAS_1..AVATAR_XMAS_4_WINK
+
     private fun resolveAvatarKind(themeStyle: String): Int {
         return when (themeStyle) {
             BunnyPrefs.THEME_PINK_BUNNY -> AVATAR_PINK_BUNNY
@@ -420,6 +473,21 @@ class BunnyEffectView @JvmOverloads constructor(
             BunnyPrefs.THEME_LUSI_HOOD -> AVATAR_LUSI_HOOD
             BunnyPrefs.THEME_HP_HERMIONE -> AVATAR_HP_HERMIONE
             BunnyPrefs.THEME_HP_HARRY -> AVATAR_HP_HARRY
+            BunnyPrefs.THEME_LUSI_XMAS_CYCLE -> {
+                // 严格按用户设定循环：2常规 -> 3wink -> 4常规 -> 1wink -> 循环
+                val step = xmasCycleCursor
+                xmasCycleCursor = (xmasCycleCursor + 1) % 4
+                when (step) {
+                    0 -> AVATAR_XMAS_2
+                    1 -> AVATAR_XMAS_3_WINK
+                    2 -> AVATAR_XMAS_4
+                    else -> AVATAR_XMAS_1_WINK
+                }
+            }
+            BunnyPrefs.THEME_LUSI_XMAS_1 -> AVATAR_XMAS_1
+            BunnyPrefs.THEME_LUSI_XMAS_2 -> AVATAR_XMAS_2
+            BunnyPrefs.THEME_LUSI_XMAS_3 -> AVATAR_XMAS_3
+            BunnyPrefs.THEME_LUSI_XMAS_4 -> AVATAR_XMAS_4
             else -> {
                 blindBoxToggle++
                 if (blindBoxToggle % 2 == 1) AVATAR_LUSI_WINK else AVATAR_LUSI_HOOD
@@ -427,19 +495,39 @@ class BunnyEffectView @JvmOverloads constructor(
         }
     }
 
+    private fun resolveXmasComboWinkKind(normalKind: Int): Int = when (normalKind) {
+        AVATAR_XMAS_1 -> AVATAR_XMAS_1_WINK
+        AVATAR_XMAS_2 -> AVATAR_XMAS_2_WINK
+        AVATAR_XMAS_3 -> AVATAR_XMAS_3_WINK
+        AVATAR_XMAS_4 -> AVATAR_XMAS_4_WINK
+        else -> -1
+    }
+
     fun triggerTapLocal(localX: Float, localY: Float) {
         val cfg = effectSettings
         val style = cfg.themeStyle
         val isPurple = BunnyPrefs.isPurpleTheme(style)
+        val isXmas = BunnyPrefs.isXmasLusiTheme(style)
         val isHermione = BunnyPrefs.isHermioneTheme(style)
         val isHarry = BunnyPrefs.isHarryTheme(style)
         val now = SystemClock.uptimeMillis()
+        val isComboTap = (now - lastTapUptimeMs) in 1L..COMBO_WINK_WINDOW_MS
+        lastTapUptimeMs = now
         val baseRadius = (if (style == BunnyPrefs.THEME_PINK_BUNNY) 25f else 39f) * density * cfg.sizeScale
 
+        val chosenKind = resolveAvatarKind(style)
         val node = avatarPool[avatarCursor]
         avatarCursor = (avatarCursor + 1) % MAX_AVATARS
         node.active = true
-        node.avatarKind = resolveAvatarKind(style)
+        node.avatarKind = chosenKind
+        // 单独选 4 款圣诞造型时，连续点击触发零抖动 Wink 眨眼动画；四款轮播则直接按 2常规→3Wink→4常规→1Wink 交替
+        if (isXmas && style != BunnyPrefs.THEME_LUSI_XMAS_CYCLE && isComboTap) {
+            node.winkSwapAvatarKind = resolveXmasComboWinkKind(chosenKind)
+            node.winkSwapDelayMs = 115L
+        } else {
+            node.winkSwapAvatarKind = -1
+            node.winkSwapDelayMs = 0L
+        }
         node.startX = localX
         node.startY = localY
         node.startTimeMs = now
@@ -450,6 +538,7 @@ class BunnyEffectView @JvmOverloads constructor(
         node.floatDistancePx = 22f * density * cfg.sizeScale
 
         val particleCount = when {
+            isXmas -> 9
             isHarry -> 9
             isHermione -> 8
             else -> 7
@@ -461,6 +550,7 @@ class BunnyEffectView @JvmOverloads constructor(
             val jitter = (Random.nextDouble() - 0.5) * 0.34
             val angle = baseAngleOffset + i * angleStep + jitter
             val dist = baseRadius * when {
+                isXmas -> 1.24f + Random.nextFloat() * 0.56f
                 isHarry -> 1.24f + Random.nextFloat() * 0.58f
                 isHermione -> 1.24f + Random.nextFloat() * 0.55f
                 isPurple -> 1.26f + Random.nextFloat() * 0.56f
@@ -471,6 +561,33 @@ class BunnyEffectView @JvmOverloads constructor(
             p.phase = Random.nextFloat() * 6.28f
 
             when {
+                isXmas -> {
+                    // 零星星！100% 纯雪花（冰晶/暖白）+ 圣诞树（暖灯/落雪）+ 圣诞铃（红结单铃/冬青双铃）
+                    p.shape = when (i) {
+                        0 -> SHAPE_SNOWFLAKE_ICE
+                        1 -> SHAPE_XMAS_BELL
+                        2 -> SHAPE_SNOWFLAKE_WARM
+                        3 -> SHAPE_XMAS_TREE
+                        4 -> SHAPE_SNOWFLAKE_ICE
+                        5 -> SHAPE_XMAS_TWIN_BELLS
+                        6 -> SHAPE_SNOWFLAKE_WARM
+                        7 -> SHAPE_XMAS_TREE_SNOW
+                        else -> SHAPE_XMAS_BELL
+                    }
+                    p.color = when (p.shape) {
+                        SHAPE_SNOWFLAKE_ICE -> 0xFF7DD3FC.toInt()
+                        SHAPE_SNOWFLAKE_WARM -> 0xFFFDE047.toInt()
+                        else -> 0xFFFACC15.toInt()
+                    }
+                    p.baseSizePx = when (p.shape) {
+                        SHAPE_XMAS_TREE, SHAPE_XMAS_TREE_SNOW -> 12.2f
+                        SHAPE_XMAS_TWIN_BELLS -> 12.0f
+                        SHAPE_XMAS_BELL -> 11.2f
+                        SHAPE_SNOWFLAKE_ICE -> 11.4f
+                        else -> 9.2f
+                    } * density * cfg.sizeScale
+                }
+
                 isHarry -> {
                     // 哈利奇幻星月魔法：银金新月 + 幻彩荧光泡 + 冰蓝/流金/淡紫星芒 + 轻柔雪羽 + 迷你飞贼 + 迷你闪电
                     p.shape = when (i) {
@@ -555,15 +672,16 @@ class BunnyEffectView @JvmOverloads constructor(
         if (!cfg.trailEnabled) return
         val style = cfg.themeStyle
         val isPurple = BunnyPrefs.isPurpleTheme(style)
+        val isXmas = BunnyPrefs.isXmasLusiTheme(style)
         val isHermione = BunnyPrefs.isHermioneTheme(style)
         val isHarry = BunnyPrefs.isHarryTheme(style)
-        val isHP = isHermione || isHarry
+        val usesRibbon = isHermione || isHarry || isXmas
 
         val idx = slot.coerceIn(0, lastTrailX.lastIndex)
         val now = SystemClock.uptimeMillis()
 
-        // 1. 哈利波特主题专属：记录高频丝滑抗锯齿魔法光带采样点（每 ~5dp 一个点，绝无像素锯齿！）
-        if (isHP) {
+        // 1. 哈利波特与圣诞露思专属：高频丝滑抗锯齿魔法/初雪暖金光带采样点（绝无像素锯齿！）
+        if (usesRibbon) {
             val prevRX = lastRibbonX[idx]
             val prevRY = lastRibbonY[idx]
             val minRibbonStep = 4.5f * density
@@ -574,7 +692,11 @@ class BunnyEffectView @JvmOverloads constructor(
                 pushRibbonPoint(
                     slot = idx,
                     strokeId = slotStrokeId[idx],
-                    style = if (isHarry) RIBBON_HARRY_AURORA else RIBBON_HERMIONE_GOLD,
+                    style = when {
+                        isXmas -> RIBBON_XMAS_SNOW_GOLD
+                        isHarry -> RIBBON_HARRY_AURORA
+                        else -> RIBBON_HERMIONE_GOLD
+                    },
                     x = localX,
                     y = localY,
                     timeMs = now,
@@ -584,14 +706,14 @@ class BunnyEffectView @JvmOverloads constructor(
             }
         }
 
-        // 2. 沿轨迹散落精致星芒 / 荧光光泡 / 新月 / 羽毛粒子（间隔适中，优雅不遮挡视野）
+        // 2. 沿轨迹散落精致粒子（圣诞版严格只出雪花/圣诞树/圣诞铃，零星星）
         val prevX = lastTrailX[idx]
         val prevY = lastTrailY[idx]
         if (!prevX.isNaN() && !prevY.isNaN()) {
             val dist = hypot(localX - prevX, localY - prevY)
-            val minStepPx = (if (isHP) 20f else 14f) * density
-            if (dist < minStepPx && (now - lastTrailTimeMs[idx] < (if (isHP) 52L else 36L) || dist < 5f * density)) {
-                if (isHP) postInvalidateOnAnimation()
+            val minStepPx = (if (usesRibbon) 20f else 14f) * density
+            if (dist < minStepPx && (now - lastTrailTimeMs[idx] < (if (usesRibbon) 52L else 36L) || dist < 5f * density)) {
+                if (usesRibbon) postInvalidateOnAnimation()
                 return
             }
         }
@@ -605,6 +727,24 @@ class BunnyEffectView @JvmOverloads constructor(
         p.phase = Random.nextFloat() * 6.28f
 
         when {
+            isXmas -> {
+                val roll = Random.nextInt(10)
+                p.shape = when {
+                    roll < 4 -> SHAPE_SNOWFLAKE_ICE
+                    roll < 6 -> SHAPE_SNOWFLAKE_WARM
+                    roll < 8 -> SHAPE_XMAS_BELL
+                    roll == 8 -> SHAPE_XMAS_TREE
+                    else -> SHAPE_XMAS_TREE_SNOW
+                }
+                p.color = if (p.shape == SHAPE_SNOWFLAKE_ICE) 0xFF7DD3FC.toInt() else 0xFFFDE047.toInt()
+                p.baseSizePx = when (p.shape) {
+                    SHAPE_XMAS_TREE, SHAPE_XMAS_TREE_SNOW -> 10.6f
+                    SHAPE_XMAS_BELL -> 9.8f
+                    SHAPE_SNOWFLAKE_ICE -> 9.8f
+                    else -> 8.0f
+                } * density * cfg.sizeScale
+            }
+
             isHarry -> {
                 val roll = Random.nextInt(10)
                 p.shape = when {
@@ -653,7 +793,7 @@ class BunnyEffectView @JvmOverloads constructor(
             }
         }
 
-        val spread = (if (isHP) 17f else 15f) * density * cfg.sizeScale
+        val spread = (if (usesRibbon) 17f else 15f) * density * cfg.sizeScale
         p.startX = localX + (Random.nextFloat() - 0.5f) * 8f * density
         p.startY = localY + (Random.nextFloat() - 0.5f) * 8f * density
         p.targetDx = (Random.nextFloat() - 0.5f) * spread * 1.4f
@@ -788,10 +928,13 @@ class BunnyEffectView @JvmOverloads constructor(
             var cx = p.startX + p.targetDx * moveProgress
             var cy = p.startY + p.targetDy * moveProgress
 
-            // 羽毛与荧光泡带轻柔漂浮摇曳感
+            // 羽毛、荧光泡与雪花带轻柔漂浮摇曳感
             if (p.shape == SHAPE_FEATHER || p.shape == SHAPE_BOKEH_ORB) {
                 cx += sin(t * 5.2f + p.phase) * 5.5f * density
                 cy -= t * 8f * density
+            } else if (p.shape == SHAPE_SNOWFLAKE_ICE || p.shape == SHAPE_SNOWFLAKE_WARM) {
+                cx += sin(t * 4.6f + p.phase) * 4.5f * density
+                cy += t * 7f * density
             } else if (p.shape == SHAPE_SNITCH) {
                 cy -= sin(t * Math.PI).toFloat() * 9f * density
             }
@@ -861,11 +1004,29 @@ class BunnyEffectView @JvmOverloads constructor(
             val alphaInt = (b.maxAlpha * alphaFactor * 255f).toInt().coerceIn(0, 255)
             if (alphaInt <= 2) continue
 
-            val stickerBmp = when (b.avatarKind) {
+            val activeAvatarKind = if (b.winkSwapAvatarKind != -1 && elapsed >= b.winkSwapDelayMs) {
+                b.winkSwapAvatarKind
+            } else {
+                b.avatarKind
+            }
+            val winkPulse = if (b.winkSwapAvatarKind != -1 && elapsed in b.winkSwapDelayMs..(b.winkSwapDelayMs + 95L)) {
+                1.055f
+            } else {
+                1f
+            }
+            val stickerBmp = when (activeAvatarKind) {
                 AVATAR_LUSI_WINK -> stickerWinkBitmap
                 AVATAR_LUSI_HOOD -> stickerHoodBitmap
                 AVATAR_HP_HERMIONE -> stickerHermioneBitmap
                 AVATAR_HP_HARRY -> stickerHarryBitmap
+                AVATAR_XMAS_1 -> stickerXmas1Bitmap
+                AVATAR_XMAS_1_WINK -> stickerXmas1WinkBitmap
+                AVATAR_XMAS_2 -> stickerXmas2Bitmap
+                AVATAR_XMAS_2_WINK -> stickerXmas2WinkBitmap
+                AVATAR_XMAS_3 -> stickerXmas3Bitmap
+                AVATAR_XMAS_3_WINK -> stickerXmas3WinkBitmap
+                AVATAR_XMAS_4 -> stickerXmas4Bitmap
+                AVATAR_XMAS_4_WINK -> stickerXmas4WinkBitmap
                 else -> null
             }
 
@@ -875,7 +1036,7 @@ class BunnyEffectView @JvmOverloads constructor(
                     bitmap = stickerBmp,
                     cx = b.startX,
                     cy = cy,
-                    radiusPx = b.baseRadiusPx * scale,
+                    radiusPx = b.baseRadiusPx * scale * winkPulse,
                     tiltDeg = b.tiltDeg * (1f - 0.35f * t),
                     alpha = alphaInt
                 )
@@ -929,15 +1090,22 @@ class BunnyEffectView @JvmOverloads constructor(
             val outerAlpha = (b.maxAlpha * life * life * 125f).toInt().coerceIn(0, 255)
             val innerAlpha = (b.maxAlpha * life * 195f).toInt().coerceIn(0, 255)
 
-            val outerRgb = if (b.style == RIBBON_HARRY_AURORA) {
-                // 哈利极光丝带：尾部星云淡紫 -> 中段秘境冰蓝 -> 指尖暖流金
-                when {
-                    life < 0.45f -> blendRgb(0xFFA78BFA.toInt(), 0xFF7DD3FC.toInt(), life / 0.45f)
-                    else -> blendRgb(0xFF7DD3FC.toInt(), 0xFFFDE047.toInt(), (life - 0.45f) / 0.55f)
+            val outerRgb = when (b.style) {
+                RIBBON_XMAS_SNOW_GOLD -> {
+                    // 圣诞初雪暖金丝带：霜蓝初雪白 -> 圣诞暖金
+                    blendRgb(0xFFCDE8FF.toInt(), 0xFFFDE047.toInt(), life)
                 }
-            } else {
-                // 赫敏柔金丝带：香槟金 -> 暖白金
-                blendRgb(0xFFEAB308.toInt(), 0xFFFDE047.toInt(), life)
+                RIBBON_HARRY_AURORA -> {
+                    // 哈利极光丝带：尾部星云淡紫 -> 中段秘境冰蓝 -> 指尖暖流金
+                    when {
+                        life < 0.45f -> blendRgb(0xFFA78BFA.toInt(), 0xFF7DD3FC.toInt(), life / 0.45f)
+                        else -> blendRgb(0xFF7DD3FC.toInt(), 0xFFFDE047.toInt(), (life - 0.45f) / 0.55f)
+                    }
+                }
+                else -> {
+                    // 赫敏柔金丝带：香槟金 -> 暖白金
+                    blendRgb(0xFFEAB308.toInt(), 0xFFFDE047.toInt(), life)
+                }
             }
 
             // 第 1 层：柔光外晕
@@ -945,8 +1113,8 @@ class BunnyEffectView @JvmOverloads constructor(
             ribbonPaint.strokeWidth = outerW
             canvas.drawLine(a.x, a.y, b.x, b.y, ribbonPaint)
 
-            // 第 2 层：哈利专属细腻金粉螺旋副线（奇幻双轨感）
-            if (b.style == RIBBON_HARRY_AURORA && life > 0.18f) {
+            // 第 2 层：哈利专属细腻金粉螺旋副线 / 圣诞专属浆果红细腻缠绕副线
+            if ((b.style == RIBBON_HARRY_AURORA || b.style == RIBBON_XMAS_SNOW_GOLD) && life > 0.18f) {
                 val dx = b.x - a.x
                 val dy = b.y - a.y
                 val len = hypot(dx, dy).coerceAtLeast(1f)
@@ -956,7 +1124,8 @@ class BunnyEffectView @JvmOverloads constructor(
                 val wispPhase = (i * 0.72f) - (now * 0.008f)
                 val offA = sin(wispPhase - 0.72f) * amp
                 val offB = sin(wispPhase) * amp
-                ribbonPaint.color = applyAlpha(0xFFFEF08A.toInt(), (outerAlpha * 0.85f).toInt())
+                val wispRgb = if (b.style == RIBBON_XMAS_SNOW_GOLD) 0xFFFB7185.toInt() else 0xFFFEF08A.toInt()
+                ribbonPaint.color = applyAlpha(wispRgb, (outerAlpha * 0.85f).toInt())
                 ribbonPaint.strokeWidth = (1.6f * density * life).coerceAtLeast(0.9f)
                 canvas.drawLine(a.x + nx * offA, a.y + ny * offA, b.x + nx * offB, b.y + ny * offB, ribbonPaint)
             }
@@ -998,6 +1167,24 @@ class BunnyEffectView @JvmOverloads constructor(
                 canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
                 ripplePaint.color = applyAlpha(0xFFFFFCEB.toInt(), softAlpha)
                 ripplePaint.strokeWidth = 1.5f * density
+                canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
+            }
+
+            AVATAR_XMAS_1, AVATAR_XMAS_1_WINK,
+            AVATAR_XMAS_2, AVATAR_XMAS_2_WINK,
+            AVATAR_XMAS_3, AVATAR_XMAS_3_WINK,
+            AVATAR_XMAS_4, AVATAR_XMAS_4_WINK -> {
+                // 圣诞限定版：极淡暖冬单圈微光涟漪（清爽不喧宾夺主）
+                if (t >= 0.42f) return
+                val rt = t / 0.42f
+                val rippleR = b.baseRadiusPx * (0.34f + rt * 0.74f)
+                val softAlpha = ((1f - rt) * (1f - rt) * b.maxAlpha * 104f).toInt().coerceIn(0, 255)
+                if (softAlpha <= 2) return
+                ripplePaint.color = applyAlpha(0xFFFDE047.toInt(), (softAlpha * 0.56f).toInt())
+                ripplePaint.strokeWidth = 3.2f * density
+                canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
+                ripplePaint.color = applyAlpha(0xFFFFFAF0.toInt(), softAlpha)
+                ripplePaint.strokeWidth = 1.3f * density
                 canvas.drawCircle(b.startX, b.startY, rippleR, ripplePaint)
             }
 
@@ -1058,6 +1245,100 @@ class BunnyEffectView @JvmOverloads constructor(
         canvas.translate(cx, cy)
 
         when (shape) {
+            SHAPE_SNOWFLAKE_ICE, SHAPE_SNOWFLAKE_WARM -> {
+                // ❄️ 零星星 · 晶莹六角雪花（冰晶霜蓝大雪花 / 暖白小雪花）
+                val detailed = shape == SHAPE_SNOWFLAKE_ICE
+                canvas.rotate(rotationDeg * 0.65f)
+                canvas.scale(radiusPx, radiusPx)
+                val glowRgb = if (detailed) 0xFF7DD3FC.toInt() else 0xFFFDE047.toInt()
+                val coreRgb = if (detailed) 0xFFFFFFFF.toInt() else 0xFFFFFDF0.toInt()
+                // 柔和霜蓝/暖金底光
+                fillPaint.color = applyAlpha(glowRgb, (alpha * 0.24f).toInt())
+                canvas.drawCircle(0f, 0f, 1.05f, fillPaint)
+                // 外层柔光笔触
+                strokePaint.color = applyAlpha(glowRgb, (alpha * 0.55f).toInt())
+                strokePaint.strokeWidth = if (detailed) 0.24f else 0.20f
+                drawSixArmSnowflakeLines(canvas, detailed)
+                // 纯白清晰雪晶主干
+                strokePaint.color = applyAlpha(coreRgb, alpha)
+                strokePaint.strokeWidth = if (detailed) 0.11f else 0.10f
+                drawSixArmSnowflakeLines(canvas, detailed)
+                fillPaint.color = applyAlpha(coreRgb, alpha)
+                canvas.drawCircle(0f, 0f, 0.16f, fillPaint)
+            }
+
+            SHAPE_XMAS_BELL -> {
+                // 🔔 摇摆金色圣诞铃铛（红蝴蝶结 + 铃舌 + 叮当摆动动画）
+                val swing = sin(elapsedMs * 0.016f + phase) * 18f
+                canvas.rotate(swing)
+                canvas.scale(radiusPx, radiusPx)
+                drawSingleChristmasBell(canvas, alpha, withBow = true)
+            }
+
+            SHAPE_XMAS_TWIN_BELLS -> {
+                // 🔔🔔 冬青红果双铃铛（左右对摆）
+                val swing = sin(elapsedMs * 0.013f + phase) * 13f
+                canvas.rotate(swing)
+                canvas.scale(radiusPx, radiusPx)
+                canvas.save()
+                canvas.translate(-0.34f, 0.10f)
+                canvas.rotate(22f)
+                canvas.scale(0.68f, 0.68f)
+                drawSingleChristmasBell(canvas, alpha, withBow = false)
+                canvas.restore()
+                canvas.save()
+                canvas.translate(0.34f, 0.10f)
+                canvas.rotate(-22f)
+                canvas.scale(0.68f, 0.68f)
+                drawSingleChristmasBell(canvas, alpha, withBow = false)
+                canvas.restore()
+                // 顶部冬青绿叶 + 三颗红果
+                fillPaint.color = applyAlpha(0xFF2E985C.toInt(), alpha)
+                canvas.drawOval(-0.56f, -0.78f, -0.04f, -0.44f, fillPaint)
+                canvas.drawOval(0.04f, -0.78f, 0.56f, -0.44f, fillPaint)
+                fillPaint.color = applyAlpha(0xFFE12D48.toInt(), alpha)
+                canvas.drawCircle(-0.14f, -0.52f, 0.14f, fillPaint)
+                canvas.drawCircle(0.14f, -0.52f, 0.14f, fillPaint)
+                canvas.drawCircle(0f, -0.68f, 0.14f, fillPaint)
+            }
+
+            SHAPE_XMAS_TREE, SHAPE_XMAS_TREE_SNOW -> {
+                // 🎄 迷你圣诞树（暖灯松绿 / 落雪款，树顶为暖金发光小圆珠，彻底无星星！）
+                val snowy = shape == SHAPE_XMAS_TREE_SNOW
+                canvas.rotate(rotationDeg * 0.12f)
+                canvas.scale(radiusPx, radiusPx)
+                val glowRgb = if (snowy) 0xFFBAE6FD.toInt() else 0xFFFDE047.toInt()
+                fillPaint.color = applyAlpha(glowRgb, (alpha * 0.24f).toInt())
+                canvas.drawCircle(0f, -0.05f, 1.08f, fillPaint)
+                // 树干
+                fillPaint.color = applyAlpha(0xFF925834.toInt(), alpha)
+                canvas.drawRoundRect(-0.19f, 0.56f, 0.19f, 0.94f, 0.06f, 0.06f, fillPaint)
+                // 三层可爱圆润松叶
+                val pineFill = if (snowy) 0xFF3AA272.toInt() else 0xFF2E965C.toInt()
+                val pineStroke = 0xFF1A5E3E.toInt()
+                drawChristmasTreeTier(canvas, -0.82f, -0.10f, 0.52f, pineFill, pineStroke, snowy, alpha)
+                drawChristmasTreeTier(canvas, -0.38f, 0.28f, 0.72f, pineFill, pineStroke, snowy, alpha)
+                drawChristmasTreeTier(canvas, 0.04f, 0.64f, 0.88f, pineFill, pineStroke, snowy, alpha)
+                // 红金小彩球挂饰
+                fillPaint.color = applyAlpha(0xFFEF4444.toInt(), alpha)
+                canvas.drawCircle(-0.20f, -0.18f, 0.10f, fillPaint)
+                canvas.drawCircle(0.28f, 0.14f, 0.10f, fillPaint)
+                canvas.drawCircle(-0.36f, 0.44f, 0.10f, fillPaint)
+                canvas.drawCircle(0.38f, 0.44f, 0.10f, fillPaint)
+                fillPaint.color = applyAlpha(0xFFFDE047.toInt(), alpha)
+                canvas.drawCircle(0.20f, -0.12f, 0.10f, fillPaint)
+                canvas.drawCircle(-0.26f, 0.18f, 0.10f, fillPaint)
+                canvas.drawCircle(0.02f, 0.44f, 0.10f, fillPaint)
+                // 树顶暖金小圆珠（零星星！）
+                fillPaint.color = applyAlpha(0xFFFEF08A.toInt(), alpha)
+                canvas.drawCircle(0f, -0.88f, 0.18f, fillPaint)
+                strokePaint.color = applyAlpha(0xFFC48014.toInt(), alpha)
+                strokePaint.strokeWidth = 0.06f
+                canvas.drawCircle(0f, -0.88f, 0.18f, strokePaint)
+                fillPaint.color = Color.argb(alpha, 255, 255, 255)
+                canvas.drawCircle(-0.06f, -0.93f, 0.06f, fillPaint)
+            }
+
             SHAPE_LUMINOUS_STAR -> {
                 // ✨ 璀璨发光魔法八角星（柔光外晕 + 细斜光芒 + 主星 + 纯白高光星芯）
                 canvas.rotate(rotationDeg * 0.45f)
@@ -1246,6 +1527,117 @@ class BunnyEffectView @JvmOverloads constructor(
         }
 
         canvas.restore()
+    }
+
+    private fun drawSixArmSnowflakeLines(canvas: Canvas, detailed: Boolean) {
+        val arm = if (detailed) 0.96f else 0.84f
+        for (k in 0 until 6) {
+            val ang = k * Math.PI / 3.0
+            val ca = cos(ang).toFloat()
+            val sa = sin(ang).toFloat()
+            canvas.drawLine(0f, 0f, ca * arm, sa * arm, strokePaint)
+            val b1Frac = if (detailed) 0.50f else 0.58f
+            val b1Len = if (detailed) 0.30f else 0.25f
+            val bx = ca * arm * b1Frac
+            val by = sa * arm * b1Frac
+            canvas.drawLine(bx, by, bx + cos(ang + 0.65).toFloat() * b1Len, by + sin(ang + 0.65).toFloat() * b1Len, strokePaint)
+            canvas.drawLine(bx, by, bx + cos(ang - 0.65).toFloat() * b1Len, by + sin(ang - 0.65).toFloat() * b1Len, strokePaint)
+            if (detailed) {
+                val b2x = ca * arm * 0.76f
+                val b2y = sa * arm * 0.76f
+                val b2Len = 0.20f
+                canvas.drawLine(b2x, b2y, b2x + cos(ang + 0.65).toFloat() * b2Len, b2y + sin(ang + 0.65).toFloat() * b2Len, strokePaint)
+                canvas.drawLine(b2x, b2y, b2x + cos(ang - 0.65).toFloat() * b2Len, b2y + sin(ang - 0.65).toFloat() * b2Len, strokePaint)
+            }
+        }
+    }
+
+    private fun drawSingleChristmasBell(canvas: Canvas, alpha: Int, withBow: Boolean) {
+        // 暖金底光
+        fillPaint.color = applyAlpha(0xFFFACC15.toInt(), (alpha * 0.28f).toInt())
+        canvas.drawCircle(0f, 0.05f, 1.05f, fillPaint)
+        // 底部小铃舌
+        fillPaint.color = applyAlpha(0xFFD97706.toInt(), alpha)
+        canvas.drawCircle(0f, 0.64f, 0.20f, fillPaint)
+        strokePaint.color = applyAlpha(0xFF78350F.toInt(), alpha)
+        strokePaint.strokeWidth = 0.08f
+        canvas.drawCircle(0f, 0.64f, 0.20f, strokePaint)
+        // 经典钟形圣诞铃铛体
+        xmasBellPath.apply {
+            reset()
+            moveTo(-0.48f, -0.34f)
+            cubicTo(-0.48f, -0.78f, 0.48f, -0.78f, 0.48f, -0.34f)
+            lineTo(0.58f, 0.22f)
+            lineTo(0.80f, 0.54f)
+            lineTo(-0.80f, 0.54f)
+            lineTo(-0.58f, 0.22f)
+            close()
+        }
+        fillPaint.color = applyAlpha(0xFFFACC3E.toInt(), alpha)
+        strokePaint.color = applyAlpha(0xFF9A5C12.toInt(), alpha)
+        strokePaint.strokeWidth = 0.10f
+        canvas.drawPath(xmasBellPath, fillPaint)
+        canvas.drawPath(xmasBellPath, strokePaint)
+        // 底部金边
+        fillPaint.color = applyAlpha(0xFFF5B624.toInt(), alpha)
+        canvas.drawRoundRect(-0.84f, 0.42f, 0.84f, 0.62f, 0.10f, 0.10f, fillPaint)
+        canvas.drawRoundRect(-0.84f, 0.42f, 0.84f, 0.62f, 0.10f, 0.10f, strokePaint)
+        // 左侧高光条
+        strokePaint.color = Color.argb((alpha * 0.94f).toInt(), 255, 253, 232)
+        strokePaint.strokeWidth = 0.12f
+        canvas.drawLine(-0.34f, -0.34f, -0.44f, 0.20f, strokePaint)
+        // 顶部节日红蝴蝶结
+        if (withBow) {
+            xmasBowPath.apply {
+                reset()
+                moveTo(0f, -0.64f)
+                lineTo(-0.52f, -0.98f)
+                lineTo(-0.40f, -0.48f)
+                close()
+                moveTo(0f, -0.64f)
+                lineTo(0.52f, -0.98f)
+                lineTo(0.40f, -0.48f)
+                close()
+            }
+            fillPaint.color = applyAlpha(0xFFE12D48.toInt(), alpha)
+            strokePaint.color = applyAlpha(0xFF8C162A.toInt(), alpha)
+            strokePaint.strokeWidth = 0.08f
+            canvas.drawPath(xmasBowPath, fillPaint)
+            canvas.drawPath(xmasBowPath, strokePaint)
+            fillPaint.color = applyAlpha(0xFFF43F5E.toInt(), alpha)
+            canvas.drawCircle(0f, -0.66f, 0.15f, fillPaint)
+            canvas.drawCircle(0f, -0.66f, 0.15f, strokePaint)
+        }
+    }
+
+    private fun drawChristmasTreeTier(
+        canvas: Canvas,
+        topY: Float,
+        botY: Float,
+        halfW: Float,
+        fillRgb: Int,
+        strokeRgb: Int,
+        snowy: Boolean,
+        alpha: Int
+    ) {
+        xmasTreeTierPath.apply {
+            reset()
+            moveTo(0f, topY)
+            lineTo(-halfW, botY)
+            lineTo(halfW, botY)
+            close()
+        }
+        fillPaint.color = applyAlpha(fillRgb, alpha)
+        strokePaint.color = applyAlpha(strokeRgb, alpha)
+        strokePaint.strokeWidth = 0.08f
+        canvas.drawPath(xmasTreeTierPath, fillPaint)
+        canvas.drawPath(xmasTreeTierPath, strokePaint)
+        if (snowy) {
+            fillPaint.color = Color.argb((alpha * 0.94f).toInt(), 240, 249, 255)
+            canvas.drawOval(-halfW * 0.85f, botY - 0.10f, -halfW * 0.45f, botY + 0.08f, fillPaint)
+            canvas.drawOval(-halfW * 0.22f, botY - 0.10f, halfW * 0.22f, botY + 0.08f, fillPaint)
+            canvas.drawOval(halfW * 0.45f, botY - 0.10f, halfW * 0.85f, botY + 0.08f, fillPaint)
+        }
     }
 
     private fun drawCuteBunny(
