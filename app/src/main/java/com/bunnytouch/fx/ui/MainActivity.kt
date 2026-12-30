@@ -751,6 +751,8 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
         binding.btnThemeLusiWink.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_WINK) }
         binding.btnThemeLusiHood.setOnClickListener { selectTheme(BunnyPrefs.THEME_LUSI_HOOD) }
         binding.btnThemePinkBunny.setOnClickListener { selectTheme(BunnyPrefs.THEME_PINK_BUNNY) }
+        binding.btnThemeHpHermione.setOnClickListener { selectTheme(BunnyPrefs.THEME_HP_HERMIONE) }
+        binding.btnThemeHpHarry.setOnClickListener { selectTheme(BunnyPrefs.THEME_HP_HARRY) }
 
         binding.btnGrantOverlay.setOnClickListener { openOverlayPermissionSettings() }
         binding.btnGrantShizuku.setOnClickListener { handleShizukuActionClick() }
@@ -824,22 +826,41 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun applyThemePalette(themeStyle: String) {
-        val isPurple = BunnyPrefs.isPurpleTheme(themeStyle)
         val primaryColor = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_primary else R.color.pink_primary
+            when {
+                BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_primary
+                BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_primary
+                BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_primary
+                else -> R.color.pink_primary
+            }
         )
         val darkColor = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_primary_dark else R.color.pink_primary_dark
+            when {
+                BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_primary_dark
+                BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_primary_dark
+                BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_primary_dark
+                else -> R.color.pink_primary_dark
+            }
         )
         val softColor = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_soft_fill else R.color.pink_soft_fill
+            when {
+                BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_soft_fill
+                BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_soft_fill
+                BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_soft_fill
+                else -> R.color.pink_soft_fill
+            }
         )
         val pageBg = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_bg_page else R.color.pink_bg_page
+            when {
+                BunnyPrefs.isHermioneTheme(themeStyle) -> R.color.hp_hermione_bg_page
+                BunnyPrefs.isHarryTheme(themeStyle) -> R.color.hp_harry_bg_page
+                BunnyPrefs.isPurpleTheme(themeStyle) -> R.color.purple_bg_page
+                else -> R.color.pink_bg_page
+            }
         )
         val mutedText = ContextCompat.getColor(this, R.color.text_secondary)
         val white = ContextCompat.getColor(this, R.color.white)
@@ -852,7 +873,9 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             binding.btnThemePurpleLusi to BunnyPrefs.THEME_PURPLE_LUSI,
             binding.btnThemeLusiWink to BunnyPrefs.THEME_LUSI_WINK,
             binding.btnThemeLusiHood to BunnyPrefs.THEME_LUSI_HOOD,
-            binding.btnThemePinkBunny to BunnyPrefs.THEME_PINK_BUNNY
+            binding.btnThemePinkBunny to BunnyPrefs.THEME_PINK_BUNNY,
+            binding.btnThemeHpHermione to BunnyPrefs.THEME_HP_HERMIONE,
+            binding.btnThemeHpHarry to BunnyPrefs.THEME_HP_HARRY
         )
         for ((btn, key) in themeButtons) {
             if (key == themeStyle) {
@@ -864,10 +887,15 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
             }
         }
 
-        if (isPurple) {
-            binding.tvPreviewWatermark.text = "💜 在此区域用单指、多指点击或按住滑动\n立刻预览Q版露思贴纸 + 可露丽小蛋糕/胖紫星粒子"
-        } else {
-            binding.tvPreviewWatermark.text = "🐰 在此区域用单指、多指点击或按住滑动\n立刻预览粉色小兔子 + 星星爱心特效"
+        binding.tvPreviewWatermark.text = when {
+            BunnyPrefs.isHermioneTheme(themeStyle) ->
+                "🪄 在此区域用单指、多指点击或按住滑动\n立刻预览持魔杖 Q 版赫敏 + 璀璨星芒与柔金流光拖尾"
+            BunnyPrefs.isHarryTheme(themeStyle) ->
+                "⚡ 在此区域用单指、多指点击或按住滑动\n立刻预览蓝咖围巾哈利 + 银金新月/荧光浮泡与极光双轨拖尾"
+            BunnyPrefs.isPurpleTheme(themeStyle) ->
+                "💜 在此区域用单指、多指点击或按住滑动\n立刻预览Q版露思贴纸 + 可露丽小蛋糕/胖紫星粒子"
+            else ->
+                "🐰 在此区域用单指、多指点击或按住滑动\n立刻预览粉色小兔子 + 星星爱心特效"
         }
         binding.tvPreviewWatermark.setTextColor(primaryColor)
 
@@ -1084,16 +1112,31 @@ class MainActivity : AppCompatActivity(), BunnyPrefs.StateObserver {
     }
 
     private fun renderRunningState(running: Boolean, paused: Boolean, deviceInfo: String) {
-        val isPurple = BunnyPrefs.isPurpleTheme(currentSettings.themeStyle)
+        val style = currentSettings.themeStyle
         val activeColor = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_primary else R.color.pink_primary
+            when {
+                BunnyPrefs.isHermioneTheme(style) -> R.color.hp_hermione_primary
+                BunnyPrefs.isHarryTheme(style) -> R.color.hp_harry_primary
+                BunnyPrefs.isPurpleTheme(style) -> R.color.purple_primary
+                else -> R.color.pink_primary
+            }
         )
         val runningColor = ContextCompat.getColor(
             this,
-            if (isPurple) R.color.purple_primary_dark else R.color.pink_primary_dark
+            when {
+                BunnyPrefs.isHermioneTheme(style) -> R.color.hp_hermione_primary_dark
+                BunnyPrefs.isHarryTheme(style) -> R.color.hp_harry_primary_dark
+                BunnyPrefs.isPurpleTheme(style) -> R.color.purple_primary_dark
+                else -> R.color.pink_primary_dark
+            }
         )
-        val themeName = if (isPurple) "紫韵Q版露思特效" else "粉色小兔子特效"
+        val themeName = when {
+            BunnyPrefs.isHermioneTheme(style) -> "魔杖赫敏魔法特效"
+            BunnyPrefs.isHarryTheme(style) -> "蓝咖哈利星月特效"
+            BunnyPrefs.isPurpleTheme(style) -> "紫韵Q版露思特效"
+            else -> "粉色小兔子特效"
+        }
 
         if (running) {
             binding.btnToggleMaster.text = "关闭$themeName（运行中）"

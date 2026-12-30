@@ -20,6 +20,20 @@
     <color name="purple_soft_fill">#F3E8FF</color>
     <color name="purple_preview_bg">#F5EEFF</color>
 
+    <!-- 哈利波特 · 魔杖赫敏（羊皮暖白 × 格兰芬多红金）色板 -->
+    <color name="hp_hermione_bg_page">#FDF7EE</color>
+    <color name="hp_hermione_card_stroke">#E9D1A9</color>
+    <color name="hp_hermione_primary">#9F1D32</color>
+    <color name="hp_hermione_primary_dark">#7C1526</color>
+    <color name="hp_hermione_soft_fill">#FCECD8</color>
+
+    <!-- 哈利波特 · 蓝咖围巾哈利（星夜雾蓝 × 流金）色板 -->
+    <color name="hp_harry_bg_page">#F2F7FE</color>
+    <color name="hp_harry_card_stroke">#C5DAF8</color>
+    <color name="hp_harry_primary">#3B6CB7</color>
+    <color name="hp_harry_primary_dark">#274B87</color>
+    <color name="hp_harry_soft_fill">#E2EEFF</color>
+
     <color name="text_primary">#34203B</color>
     <color name="text_secondary">#6F567A</color>
     <color name="status_ok_bg">#E7F9EF</color>

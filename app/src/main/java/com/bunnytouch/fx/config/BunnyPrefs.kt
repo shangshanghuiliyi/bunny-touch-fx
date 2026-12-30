@@ -38,8 +38,18 @@ object BunnyPrefs {
     const val THEME_LUSI_WINK = "lusi_wink"     // 仅双丸子紫蝴蝶结 Wink 款
     const val THEME_LUSI_HOOD = "lusi_hood"     // 仅紫兔耳帽 ♡ROSY 款
     const val THEME_PINK_BUNNY = "pink_bunny"   // 经典粉色小兔子
+    const val THEME_HP_HERMIONE = "hp_hermione" // 🪄 持魔杖 Q 版赫敏（格兰芬多柔金星芒）
+    const val THEME_HP_HARRY = "hp_harry"       // ⚡ 蓝咖围巾 Q 版哈利（奇幻星月极光）
 
-    fun isPurpleTheme(style: String): Boolean = style != THEME_PINK_BUNNY
+    fun isPurpleTheme(style: String): Boolean =
+        style == THEME_PURPLE_LUSI || style == THEME_LUSI_WINK || style == THEME_LUSI_HOOD
+
+    fun isHermioneTheme(style: String): Boolean = style == THEME_HP_HERMIONE
+
+    fun isHarryTheme(style: String): Boolean = style == THEME_HP_HARRY
+
+    fun isHarryPotterTheme(style: String): Boolean =
+        style == THEME_HP_HERMIONE || style == THEME_HP_HARRY
 
     private const val KEY_THEME_STYLE = "theme_style"
     private const val KEY_SIZE_SCALE = "size_scale"
